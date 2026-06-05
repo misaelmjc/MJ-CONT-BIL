@@ -1,0 +1,127 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isSignedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    
+    // We are going to use admin concept loosely in this app
+    function isOwner(companyId) {
+      return isSignedIn() && get(/databases/$(database)/documents/companies/$(companyId)).data.ownerId == request.auth.uid;
+    }
+
+    function isValidCompany(data) {
+      return data.keys().hasAll(['name', 'cnpj', 'regime', 'cnae', 'isActive', 'rbt12', 'rba', 'rbaa', 'ownerId']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 200 &&
+             data.cnpj is string && data.cnpj.size() > 0 && data.cnpj.size() <= 30 &&
+             data.regime is string && data.regime in ["SIMPLES", "LUCRO_PRESUMIDO", "LUCRO_REAL"] &&
+             data.cnae is string && data.cnae.size() > 0 && data.cnae.size() <= 30 &&
+             data.isActive is bool &&
+             data.rbt12 is number &&
+             data.rba is number &&
+             data.rbaa is number &&
+             data.ownerId == request.auth.uid &&
+             (data.keys().hasAny(['fantasyName']) == false || (data.fantasyName is string && data.fantasyName.size() <= 200)) &&
+             (data.keys().hasAny(['ie']) == false || (data.ie is string && data.ie.size() <= 50)) &&
+             (data.keys().hasAny(['im']) == false || (data.im is string && data.im.size() <= 50)) &&
+             (data.keys().hasAny(['rat']) == false || data.rat is number) &&
+             (data.keys().hasAny(['fap']) == false || data.fap is number);
+    }
+
+    match /companies/{companyId} {
+      allow get: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(companyId) && isValidCompany(incoming());
+      allow update: if isSignedIn() && isValidId(companyId) && existing().ownerId == request.auth.uid && isValidCompany(incoming()) && incoming().ownerId == existing().ownerId;
+      allow delete: if isSignedIn() && isValidId(companyId) && existing().ownerId == request.auth.uid;
+
+      function isValidEmployee(data) {
+        return data.keys().hasAll(['companyId', 'name', 'cpf', 'salary', 'position', 'dependents', 'isApprentice']) &&
+               data.companyId == companyId &&
+               data.name is string && data.name.size() <= 100 &&
+               data.cpf is string && data.cpf.size() <= 20 &&
+               data.salary is number &&
+               data.position is string && data.position.size() <= 100 &&
+               data.dependents is number &&
+               data.isApprentice is bool &&
+               (data.keys().hasAny(['rg']) == false || (data.rg is string && data.rg.size() <= 20)) &&
+               (data.keys().hasAny(['pis']) == false || (data.pis is string && data.pis.size() <= 20)) &&
+               (data.keys().hasAny(['voterTitle']) == false || (data.voterTitle is string && data.voterTitle.size() <= 20)) &&
+               (data.keys().hasAny(['birthDate']) == false || (data.birthDate is string && data.birthDate.size() <= 25)) &&
+               (data.keys().hasAny(['admissionDate']) == false || (data.admissionDate is string && data.admissionDate.size() <= 25)) &&
+               (data.keys().hasAny(['address']) == false || (data.address is string && data.address.size() <= 300));
+      }
+
+      match /employees/{employeeId} {
+        allow get: if isOwner(companyId);
+        allow list: if isOwner(companyId);
+        allow create: if isOwner(companyId) && isValidId(employeeId) && isValidEmployee(incoming());
+        allow update: if isOwner(companyId) && isValidId(employeeId) && isValidEmployee(incoming());
+        allow delete: if isOwner(companyId) && isValidId(employeeId);
+      }
+
+      function isValidJournalEntry(data) {
+        return data.keys().hasAll(['companyId', 'date', 'description', 'value', 'type', 'accountCode']) &&
+               data.companyId == companyId &&
+               data.date is string && data.date.size() <= 25 &&
+               data.description is string && data.description.size() <= 500 &&
+               data.value is number &&
+               data.type in ["D", "C"] &&
+               data.accountCode is string && data.accountCode.size() <= 50;
+      }
+
+      match /journalEntries/{entryId} {
+        allow get: if isOwner(companyId);
+        allow list: if isOwner(companyId);
+        allow create: if isOwner(companyId) && isValidId(entryId) && isValidJournalEntry(incoming());
+        allow update: if isOwner(companyId) && isValidId(entryId) && isValidJournalEntry(incoming());
+        allow delete: if isOwner(companyId) && isValidId(entryId);
+      }
+
+      function isValidChatMessage(data) {
+        return data.keys().hasAll(['companyId', 'senderId', 'senderName', 'text', 'timestamp', 'isRead', 'isAdmin']) &&
+               data.companyId == companyId &&
+               data.senderId is string && data.senderId.size() <= 128 &&
+               data.senderName is string && data.senderName.size() <= 100 &&
+               data.text is string && data.text.size() <= 2000 &&
+               data.timestamp is string && data.timestamp.size() <= 25 &&
+               data.isRead is bool &&
+               data.isAdmin is bool &&
+               (data.keys().hasAny(['attachment']) == false || (data.attachment is string && data.attachment.size() <= 500));
+      }
+
+      match /chatMessages/{messageId} {
+        allow get: if isOwner(companyId);
+        allow list: if isOwner(companyId);
+        allow create: if isOwner(companyId) && isValidId(messageId) && isValidChatMessage(incoming());
+        allow update: if isOwner(companyId) && isValidId(messageId) && isValidChatMessage(incoming());
+        allow delete: if isOwner(companyId) && isValidId(messageId);
+      }
+
+      match /email_logs/{logId} {
+        allow get: if isOwner(companyId);
+        allow list: if isOwner(companyId);
+        allow create: if isOwner(companyId);
+        allow update: if isOwner(companyId);
+        allow delete: if isOwner(companyId);
+      }
+    }
+
+    match /configuracoes_email/{companyId} {
+      allow read, write: if isSignedIn() && get(/databases/$(database)/documents/companies/$(companyId)).data.ownerId == request.auth.uid;
+    }
+    match /configuracoes_whatsapp/{companyId} {
+      allow read, write: if isSignedIn() && get(/databases/$(database)/documents/companies/$(companyId)).data.ownerId == request.auth.uid;
+    }
+    match /configuracoes/{docId} {
+      allow read, write: if isSignedIn();
+    }
+  }
+}

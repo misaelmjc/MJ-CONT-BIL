@@ -1,0 +1,399 @@
+/* 1. ANIMAÇÃO DE ENTRADA DAS PÁGINAS */
+.mj-page-enter {
+  animation: fadeInPage 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes fadeInPage {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.mj-stagger-enter {
+  opacity: 0;
+  transform: translateY(15px);
+  animation: staggerIn 400ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes staggerIn {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 2. SIDEBAR - MICRO-INTERAÇÕES */
+aside nav > div > button.group {
+  transition: all 200ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+aside nav > div > button.group:hover {
+  background: rgba(201, 168, 76, 0.08) !important;
+  transform: translateX(4px) !important;
+}
+aside nav > div > button.group.bg-slate-800.text-white {
+  background: rgba(201, 168, 76, 0.12) !important;
+  border-left: 3px solid #C9A84C !important;
+  border-radius: 0 6px 6px 0 !important;
+}
+
+/* Seta do submenu rotacionando 180deg */
+aside nav > div > button.group > svg:last-child {
+  transition: transform 300ms ease !important;
+}
+aside nav > div > button.group[aria-expanded="true"] > svg:last-child {
+  transform: rotate(180deg) !important;
+}
+
+/* Submenu max-height expandindo (sobrescrevendo display/grid se houver) */
+aside div[id^="submenu-"] {
+  display: block !important;
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: max-height 300ms ease, opacity 300ms ease !important;
+}
+aside:hover button[aria-expanded="true"] + div[id^="submenu-"],
+aside.w-64 button[aria-expanded="true"] + div[id^="submenu-"] {
+  max-height: 400px !important; /* Altura suficiente para o conteúdo */
+  opacity: 1 !important;
+}
+
+/* Tooltip do Header (já modificado anteriormente) */
+.mj-sidebar-tooltip {
+  position: fixed;
+  left: 5.5rem;
+  background: #1E293B;
+  color: #F8FAFC;
+  padding: 6px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-10px);
+  transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+  z-index: 99999;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+  white-space: nowrap;
+}
+.mj-sidebar-tooltip.show {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+aside {
+  transition: transform 400ms cubic-bezier(0.22, 1, 0.36, 1), width 400ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* 3. GRÁFICOS - ANIMAÇÃO (Scoped to .chart-animated) */
+.recharts-bar-rectangle {
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transform-box: fill-box;
+}
+
+.chart-animated .recharts-bar-rectangle {
+  animation: growBar 800ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+@keyframes growBar {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+.chart-animated .recharts-bar-rectangle:nth-child(1) { animation-delay: 0ms; }
+.chart-animated .recharts-bar-rectangle:nth-child(n+2) { animation-delay: 100ms; }
+.chart-animated .recharts-bar-rectangle:nth-child(n+3) { animation-delay: 200ms; }
+.chart-animated .recharts-bar-rectangle:nth-child(n+4) { animation-delay: 300ms; }
+.chart-animated .recharts-bar-rectangle:nth-child(n+5) { animation-delay: 400ms; }
+.chart-animated .recharts-bar-rectangle:nth-child(n+6) { animation-delay: 500ms; }
+.chart-animated .recharts-bar-rectangle:nth-child(n+7) { animation-delay: 600ms; }
+.chart-animated .recharts-bar-rectangle:nth-child(n+8) { animation-delay: 700ms; }
+
+.recharts-label { opacity: 0; }
+.chart-animated .recharts-label {
+  animation: fadeInLabel 300ms ease-out 800ms forwards;
+}
+@keyframes fadeInLabel { to { opacity: 1; } }
+
+/* 4. BOTÕES E INPUTS */
+main button:not(header button):not(aside button) {
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 150ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+main button:not(header button):not(aside button):hover {
+  transform: scale(1.02);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+main button:not(header button):not(aside button):active {
+  transform: scale(0.98);
+}
+
+input[type="text"], input[type="email"], input[type="password"], input[type="number"], select, textarea {
+  transition: border-color 200ms ease, box-shadow 200ms ease !important;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: #C9A84C !important;
+  box-shadow: 0 0 0 3px rgba(201,168,76,0.15) !important;
+  outline: none !important;
+}
+
+/* 5. TOGGLE TEMA CLARO/ESCURO */
+html, body, header, aside, main, div, button, span, p, a, section, nav {
+  transition: background-color 400ms ease, color 400ms ease, border-color 400ms ease, fill 400ms ease, stroke 400ms ease;
+}
+
+.mj-theme-icon-rotate {
+  animation: rotateThemeIcon 400ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes rotateThemeIcon {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(180deg); }
+}
+
+/* 6. LOADING STATES */
+.mj-skeleton {
+  background: linear-gradient(-90deg, #f0f0f0 0%, #f8f8f8 50%, #f0f0f0 100%);
+  background-size: 400% 400%;
+  animation: skeletonPulse 1.5s ease-in-out infinite;
+}
+.dark .mj-skeleton {
+  background: linear-gradient(-90deg, #1e293b 0%, #334155 50%, #1e293b 100%);
+  background-size: 400% 400%;
+}
+@keyframes skeletonPulse {
+  0% { background-position: 0% 0%; }
+  100% { background-position: -135% 0%; }
+}
+
+/* 7. TOAST NOTIFICATIONS */
+.mj-toast-enter {
+  animation: toastSlideIn 400ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.mj-toast-exit {
+  animation: toastSlideOut 300ms ease forwards;
+}
+@keyframes toastSlideIn {
+  from { opacity: 0; transform: translateX(100%); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes toastSlideOut {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-20px); }
+}
+
+/* 8. SCROLLBAR */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+  display: block; /* Override default hidden */
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(201, 168, 76, 0.4);
+  border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(201, 168, 76, 0.7);
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(201, 168, 76, 0.4) transparent;
+}
+
+/* 9. CARDS E CONTAINERS (GLASSMORPHISM) */
+main .bg-white:not(header), main .dark\:bg-slate-800:not(header), div[role="dialog"] .bg-white, div[role="dialog"] .dark\:bg-slate-800 {
+  background: rgba(255, 255, 255, 0.8) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  border: 1px solid rgba(0,0,0,0.05) !important;
+  transition: box-shadow 200ms ease, background-color 400ms ease, border-color 400ms ease !important;
+  transform: translateY(var(--scroll-parallax, 0px));
+}
+.dark main .bg-white:not(header), .dark main .dark\:bg-slate-800:not(header), .dark div[role="dialog"] .bg-white, .dark div[role="dialog"] .dark\:bg-slate-800 {
+  background: linear-gradient(145deg, rgba(201,168,76,0.05) 0%, transparent 50%), rgba(30, 41, 59, 0.7) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  border: 1px solid rgba(255,255,255,0.08) !important;
+}
+main .bg-white:not(header):hover, main .dark\:bg-slate-800:not(header):hover {
+  transform: translateY(calc(var(--scroll-parallax, 0px) - 2px));
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+}
+.dark main .bg-white:not(header):hover, .dark main .dark\:bg-slate-800:not(header):hover {
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.2);
+}
+
+/* SECTION HEADERS (DARK THEME) */
+.dark header.border-b,
+.dark main .border-b:has(> h1, > h2, > h3),
+.dark div[role="dialog"] .border-b:first-child {
+  border-bottom: 1px solid transparent !important;
+  border-image: linear-gradient(90deg, #C9A84C, transparent) 1 !important;
+}
+
+/* 10. BADGES E NOTIFICAÇÕES */
+aside nav button .bg-red-500 {
+  animation: pulseSoft 2s ease-in-out infinite !important;
+}
+aside nav button .bg-red-500.top-2 {
+  animation: pulseSoft 2s ease-in-out infinite !important;
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    transform: none !important;
+  }
+}
+
+/* 11. ABAS / TABS INTERAÇÕES */
+main div.flex.border-b > button {
+  position: relative;
+}
+main div.flex.border-b > button.border-gold {
+  border-bottom-color: transparent !important;
+}
+main div.flex.border-b > button::after {
+  content: '';
+  position: absolute;
+  bottom: -2px; 
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background-color: #C9A84C;
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+main div.flex.border-b > button.text-gold::after {
+  transform: scaleX(1);
+}
+
+/* 12. ACESSIBILIDADE E UX (Focus, Cursor, Tema Transição) */
+*, *::before, *::after {
+  transition: background-color 400ms ease, color 400ms ease, border-color 400ms ease, fill 400ms ease, stroke 400ms ease;
+}
+
+*:focus-visible {
+  outline: 2px solid #C9A84C !important;
+  outline-offset: 2px !important;
+}
+
+button, a, select, [role="button"], input[type="submit"], input[type="checkbox"], input[type="radio"], summary {
+  cursor: pointer !important;
+}
+
+/* 13. TOP PROGRESS BAR */
+.mj-top-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 2px;
+  background: #C9A84C;
+  z-index: 9999999;
+  pointer-events: none;
+  width: 0%;
+  opacity: 0;
+  transition: width 300ms ease, opacity 300ms ease;
+}
+.mj-top-progress.loading {
+  width: 70%;
+  opacity: 1;
+  transition: width 5s cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease;
+}
+.mj-top-progress.done {
+  width: 100%;
+  opacity: 0;
+  transition: width 300ms ease, opacity 300ms ease 150ms;
+}
+
+/* 14. SPOTLIGHT EFFECT */
+.mj-spotlight {
+  position: relative;
+  overflow: hidden;
+}
+.mj-spotlight::before {
+  content: '';
+  position: absolute;
+  top: var(--y, 50%);
+  left: var(--x, 50%);
+  width: 200px;
+  height: 200px;
+  background: radial-gradient(circle, rgba(201,168,76,0.15), transparent 70%);
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+  z-index: 0;
+}
+.mj-spotlight:hover::before {
+  opacity: 1;
+}
+.mj-spotlight > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* 15. NOTIFICATION BADGE POP & SLOT MACHINE */
+@keyframes badgePop {
+  0% { transform: scale(0) translateY(-50%); }
+  60% { transform: scale(1.2) translateY(-50%); }
+  100% { transform: scale(1) translateY(-50%); }
+}
+@keyframes badgePopMobile {
+  0% { transform: scale(0); }
+  60% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+
+aside nav button .bg-red-500.mj-badge-new {
+  animation: badgePop 400ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards !important;
+}
+aside nav button .bg-red-500.top-2.mj-badge-new {
+  animation: badgePopMobile 400ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards !important;
+}
+
+.mj-slot-number {
+  display: inline-block;
+  animation: slotRoll 400ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+@keyframes slotRoll {
+  0% { transform: translateY(100%); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+/* 16. FOCUS MODE */
+.mj-focus-mode main {
+  transition: all 500ms ease;
+  max-width: 1400px; /* Centered wider max-width */
+  margin: 0 auto;
+}
+.mj-focus-mode aside {
+  opacity: 0;
+  pointer-events: none;
+}
+.mj-focus-mode header > div:first-child button:not(.group) {
+  display: none !important; /* Hide mobile menu toggle if any */
+}
+
+/* 17. TYPEWRITER EFFECT */
+.mj-typing-container {
+  display: inline-block;
+  position: relative;
+}
+.mj-typing-container::after {
+  content: '';
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  background-color: #C9A84C;
+  vertical-align: middle;
+  margin-left: 4px;
+  animation: typing-blink 0.75s step-end infinite;
+}
+.mj-typing-done::after {
+  opacity: 0.5;
+  animation: none;
+}
+@keyframes typing-blink {
+  from, to { opacity: 1; }
+  50% { opacity: 0; }
+}

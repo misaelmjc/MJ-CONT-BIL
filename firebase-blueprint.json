@@ -1,0 +1,95 @@
+{
+  "entities": {
+    "Company": {
+      "title": "Company",
+      "description": "A company managed in the accounting system",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "fantasyName": { "type": "string" },
+        "cnpj": { "type": "string" },
+        "ie": { "type": "string" },
+        "im": { "type": "string" },
+        "regime": { "type": "string", "enum": ["SIMPLES", "LUCRO_PRESUMIDO", "LUCRO_REAL"] },
+        "cnae": { "type": "string" },
+        "isActive": { "type": "boolean" },
+        "rbt12": { "type": "number" },
+        "rba": { "type": "number" },
+        "rbaa": { "type": "number" },
+        "rat": { "type": "number" },
+        "fap": { "type": "number" },
+        "ownerId": { "type": "string", "description": "User ID of the creator/owner" }
+      },
+      "required": ["name", "cnpj", "regime", "cnae", "isActive", "rbt12", "rba", "rbaa", "ownerId"]
+    },
+    "Employee": {
+      "title": "Employee",
+      "description": "An employee belonging to a company",
+      "type": "object",
+      "properties": {
+        "companyId": { "type": "string" },
+        "name": { "type": "string" },
+        "cpf": { "type": "string" },
+        "rg": { "type": "string" },
+        "pis": { "type": "string" },
+        "voterTitle": { "type": "string" },
+        "birthDate": { "type": "string" },
+        "admissionDate": { "type": "string" },
+        "address": { "type": "string" },
+        "salary": { "type": "number" },
+        "position": { "type": "string" },
+        "dependents": { "type": "number" },
+        "isApprentice": { "type": "boolean" }
+      },
+      "required": ["companyId", "name", "cpf", "salary", "position", "dependents", "isApprentice"]
+    },
+    "JournalEntry": {
+      "title": "Journal Entry",
+      "description": "Accounting journal entry",
+      "type": "object",
+      "properties": {
+        "companyId": { "type": "string" },
+        "date": { "type": "string" },
+        "description": { "type": "string" },
+        "value": { "type": "number" },
+        "type": { "type": "string", "enum": ["D", "C"] },
+        "accountCode": { "type": "string" }
+      },
+      "required": ["companyId", "date", "description", "value", "type", "accountCode"]
+    },
+    "ChatMessage": {
+      "title": "Chat Message",
+      "description": "Chat message within a company context",
+      "type": "object",
+      "properties": {
+        "companyId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "text": { "type": "string" },
+        "timestamp": { "type": "string" },
+        "isRead": { "type": "boolean" },
+        "isAdmin": { "type": "boolean" },
+        "attachment": { "type": "string" }
+      },
+      "required": ["companyId", "senderId", "senderName", "text", "timestamp", "isRead", "isAdmin"]
+    }
+  },
+  "firestore": {
+    "/companies/{companyId}": {
+      "schema": { "$ref": "#/entities/Company" },
+      "description": "Companies managed by the system"
+    },
+    "/companies/{companyId}/employees/{employeeId}": {
+      "schema": { "$ref": "#/entities/Employee" },
+      "description": "Employees for a specific company"
+    },
+    "/companies/{companyId}/journalEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/JournalEntry" },
+      "description": "Accounting entries for a specific company"
+    },
+    "/companies/{companyId}/chatMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Chat messages regarding a specific company"
+    }
+  }
+}

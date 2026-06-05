@@ -1,0 +1,6 @@
+{
+  "rules": {
+    "firebase/no-unnecessary-get": "error",
+    "firebase/no-insecure-rules": "error"
+  }
+}
