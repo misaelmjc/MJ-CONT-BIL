@@ -2,8 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Company } from '../../types';
 import { Mail, Send, List, Settings, Paperclip, CheckCircle2, AlertCircle, FileText, Trash2, Eye, Save } from 'lucide-react';
 import { Input } from '../ui/Input';
-import { db } from '../../lib/firebase';
-import { doc, getDoc, setDoc, collection, addDoc, getDocs, query, orderBy, serverTimestamp } from 'firebase/firestore';
+import { supabase } from '../../lib/supabase';
 
 interface CommunicationModuleProps {
   company: Company | null;
@@ -61,16 +60,29 @@ export const CommunicationModule: React.FC<CommunicationModuleProps> = ({ compan
   const loadConfig = async () => {
     if (!company) return;
     try {
-      const docRef = doc(db, 'configuracoes_email', company.id);
-      const docSnap = await getDoc(docRef);
-      if (docSnap.exists()) {
-        setConfig(docSnap.data() as ResendConfig);
+      const { data: emailData } = await supabase
+        .from('email_configs')
+        .select('*')
+        .eq('company_id', company.id)
+        .single();
+        
+      if (emailData) {
+        setConfig({ apiKey: emailData.api_key, senderEmail: emailData.sender_email, senderName: emailData.sender_name });
       }
       
-      const evoRef = doc(db, 'configuracoes_whatsapp', company.id);
-      const evoSnap = await getDoc(evoRef);
-      if (evoSnap.exists()) {
-        setEvoConfig(evoSnap.data() as any);
+      const { data: evoData } = await supabase
+        .from('whatsapp_configs')
+        .select('*')
+        .eq('company_id', company.id)
+        .single();
+        
+      if (evoData) {
+        setEvoConfig({
+          apiKey: evoData.api_key,
+          apiUrl: evoData.api_url,
+          instanceName: evoData.instance_name,
+          status: evoData.status || 'disconnected'
+        });
       }
     } catch (e) {
       console.error('Erro ao carregar config:', e);
@@ -83,15 +95,26 @@ export const CommunicationModule: React.FC<CommunicationModuleProps> = ({ compan
     if (!company) return;
     setIsSavingConfig(true);
     try {
-      await setDoc(doc(db, 'configuracoes_email', company.id), {
-        ...config,
-        updatedAt: serverTimestamp()
-      }, { merge: true });
+      await supabase
+        .from('email_configs')
+        .upsert({
+          company_id: company.id,
+          api_key: config.apiKey,
+          sender_email: config.senderEmail,
+          sender_name: config.senderName,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'company_id' });
       
-      await setDoc(doc(db, 'configuracoes_whatsapp', company.id), {
-        ...evoConfig,
-        updatedAt: serverTimestamp()
-      }, { merge: true });
+      await supabase
+        .from('whatsapp_configs')
+        .upsert({
+          company_id: company.id,
+          api_key: evoConfig.apiKey,
+          api_url: evoConfig.apiUrl,
+          instance_name: evoConfig.instanceName,
+          status: evoConfig.status,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'company_id' });
       
       alert('Configurações salvas com sucesso!');
     } catch (e) {
@@ -135,10 +158,15 @@ export const CommunicationModule: React.FC<CommunicationModuleProps> = ({ compan
   const loadLogs = async () => {
     if (!company) return;
     try {
-      const logsRef = collection(db, `companies/${company.id}/email_logs`);
-      const q = query(logsRef, orderBy('sentAt', 'desc'));
-      const snapshot = await getDocs(q);
-      setLogs(snapshot.docs.map(d => ({ id: d.id, ...d.data() })));
+      const { data, error } = await supabase
+        .from('email_logs')
+        .select('*')
+        .eq('company_id', company.id)
+        .order('sent_at', { ascending: false });
+        
+      if (data) {
+        setLogs(data);
+      }
     } catch (e) {
       console.error('Erro ao carregar logs:', e);
     }
@@ -159,7 +187,7 @@ export const CommunicationModule: React.FC<CommunicationModuleProps> = ({ compan
   const handleSendEmail = async () => {
     if (!config.apiKey) {
       alert('Por favor, configure sua API Key da Resend na aba Configurações.');
-      setActiveTab('CONFIG_RESEND');
+      setActiveTab('CONFIG_API');
       return;
     }
     if (!emailTo || !emailSubject || !emailBody) {
@@ -201,14 +229,17 @@ export const CommunicationModule: React.FC<CommunicationModuleProps> = ({ compan
       }
 
       // Save log
-      await addDoc(collection(db, `companies/${company!.id}/email_logs`), {
-        to: emailTo,
-        subject: emailSubject,
-        resendId: data.id,
-        status: 'enviado',
-        attachmentsCount: attachments.length,
-        sentAt: serverTimestamp()
-      });
+      await supabase
+        .from('email_logs')
+        .insert([{
+          company_id: company.id,
+          to_email: emailTo,
+          subject: emailSubject,
+          resend_id: data.id,
+          status: 'enviado',
+          attachments_count: attachments.length,
+          sent_at: new Date().toISOString()
+        }]);
 
       alert('Email enviado com sucesso!');
       setEmailTo('');

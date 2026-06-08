@@ -4,8 +4,7 @@ import { User, UserRole, Company } from '../../types';
 import { Card } from '../ui/Card';
 import { Input } from '../ui/Input';
 import { Save, Lock, ShieldCheck, UserCircle, CheckCircle2, AlertTriangle, Upload, Users, UserPlus, Ban, Unlock, Trash2, Building, Send } from 'lucide-react';
-import { db } from '../../lib/firebase';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { supabase } from '../../lib/supabase';
 
 interface SettingsModuleProps {
   user: User;
@@ -45,10 +44,14 @@ export const SettingsModule: React.FC<SettingsModuleProps> = ({
   useEffect(() => {
     const loadObsSettings = async () => {
       try {
-        const docRef = doc(db, 'configuracoes', 'obrigacoes');
-        const snap = await getDoc(docRef);
-        if (snap.exists()) {
-          setObsSettings(prev => ({ ...prev, ...snap.data() }));
+        const { data, error } = await supabase
+          .from('global_settings')
+          .select('*')
+          .eq('key', 'obrigacoes')
+          .single();
+          
+        if (data && data.value) {
+          setObsSettings(prev => ({ ...prev, ...data.value }));
         }
       } catch (err) {
         console.error("Error loading obligations settings:", err);
@@ -62,7 +65,14 @@ export const SettingsModule: React.FC<SettingsModuleProps> = ({
   const handleSaveObsSettings = async () => {
     setIsSavingObs(true);
     try {
-      await setDoc(doc(db, 'configuracoes', 'obrigacoes'), obsSettings, { merge: true });
+      await supabase
+        .from('global_settings')
+        .upsert({
+          key: 'obrigacoes',
+          value: obsSettings,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'key' });
+        
       setSuccess('Configurações de Obrigações salvas!');
       setTimeout(() => setSuccess(''), 3000);
     } catch (err) {

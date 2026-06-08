@@ -2,8 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { ObligationTask, TaskStatus, Company, User, TaskTimelineEvent, TimelineEventType, TaskClientUser, TaskChecklistItem } from '../../types';
 import { Search, Filter, Play, CheckCircle2, ChevronDown, ChevronRight, Share2, UploadCloud, X, Plus, Mail, MessageSquare, FileText, Eye, Info, Clock, AlertCircle, Pencil, RefreshCw, Pin, Trash2 } from 'lucide-react';
 import { nanoid } from 'nanoid';
-import { db } from '../../lib/firebase';
-import { doc, getDoc } from 'firebase/firestore';
+import { supabase } from '../../lib/supabase';
 
 // --- MOCK DATA FOR DEMONSTRATION ---
 const MOCK_TASKS: ObligationTask[] = [
@@ -174,9 +173,14 @@ export const ObligationsModule: React.FC<ObligationsModuleProps> = ({ company, c
     setCompletionMessage('Verificando configurações de envio...');
 
     try {
-       // Buscar configurações no Firebase
-       const obsSnap = await getDoc(doc(db, 'configuracoes', 'obrigacoes'));
-       const autoSendSettings = obsSnap.exists() ? obsSnap.data() : null;
+       // Buscar configurações no Supabase
+       const { data: obsData } = await supabase
+          .from('global_settings')
+          .select('*')
+          .eq('key', 'obrigacoes')
+          .single();
+       
+       const autoSendSettings = obsData ? obsData.value : null;
 
        // If auto send is off, just update status
        if (!autoSendSettings?.autoSendEnabled) {
@@ -186,10 +190,19 @@ export const ObligationsModule: React.FC<ObligationsModuleProps> = ({ company, c
        }
 
        // Fetch API keys for sending
-       const emailSnap = await getDoc(doc(db, 'configuracoes_email', selectedTask.empresa_id));
-       const resendConfig = emailSnap.exists() ? emailSnap.data() : null;
-       const whatsappSnap = await getDoc(doc(db, 'configuracoes_whatsapp', selectedTask.empresa_id));
-       const evoConfig = whatsappSnap.exists() ? whatsappSnap.data() : null;
+       const { data: emailData } = await supabase
+          .from('email_configs')
+          .select('*')
+          .eq('company_id', selectedTask.empresa_id)
+          .single();
+       const resendConfig = emailData ? { apiKey: emailData.api_key, senderEmail: emailData.sender_email, senderName: emailData.sender_name } : null;
+       
+       const { data: evoData } = await supabase
+          .from('whatsapp_configs')
+          .select('*')
+          .eq('company_id', selectedTask.empresa_id)
+          .single();
+       const evoConfig = evoData ? { apiKey: evoData.api_key, apiUrl: evoData.api_url, instanceName: evoData.instance_name, status: evoData.status } : null;
 
        // If user set "confirm", ask first
        if (autoSendSettings.behavior === 'confirm') {

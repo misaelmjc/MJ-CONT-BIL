@@ -2,31 +2,43 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 
-const rootElement = document.getElementById('root');
-if (!rootElement) {
-  throw new Error("Could not find root element to mount to");
-}
-
-interface EBState { hasError: boolean; error: any; }
-class ErrorBoundary extends React.Component<any, EBState> {
-  public state: EBState;
+class ErrorBoundary extends React.Component<{ children: React.ReactNode }, any> {
+  // @ts-ignore
+  public state: any;
+  // @ts-ignore
+  public props: any;
   
   constructor(props: any) {
     super(props);
     this.state = { hasError: false, error: null };
   }
-  static getDerivedStateFromError(error: any) {
+
+  static getDerivedStateFromError(error: Error) {
     return { hasError: true, error };
   }
-  componentDidCatch(error: any, errorInfo: any) {
-    console.error("ErrorBoundary caught an error", error, errorInfo);
+
+  componentDidCatch(error: Error, errInfo: any) {
+    console.error("ErrorBoundary caught an error", error, errInfo);
   }
+
   render() {
-    if (this.state.hasError) {
-      return <div style={{padding: 20, color: 'red'}}><h1>Something went wrong.</h1><pre>{this.state.error?.toString()}</pre></div>;
+    if (this.state?.hasError) {
+      return (
+        <div style={{ padding: 20, color: 'red', fontFamily: 'sans-serif' }}>
+          <h2>Erro Crítico na Renderização</h2>
+          <pre style={{ background: '#ffeeee', padding: 10, borderRadius: 4 }}>
+            {(this.state?.error as Error)?.toString()}
+          </pre>
+        </div>
+      );
     }
     return this.props.children;
   }
+}
+
+const rootElement = document.getElementById('root');
+if (!rootElement) {
+  throw new Error("Could not find root element to mount to");
 }
 
 const root = ReactDOM.createRoot(rootElement);

@@ -14,7 +14,6 @@
     "@supabase/supabase-js": "2.39.7",
     "cors": "^2.8.6",
     "express": "^5.2.1",
-    "firebase": "^12.13.0",
     "html2canvas": "^1.4.1",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.8",
@@ -27,7 +26,6 @@
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
-    "@firebase/eslint-plugin-security-rules": "^0.0.2",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/node": "^22.14.0",
