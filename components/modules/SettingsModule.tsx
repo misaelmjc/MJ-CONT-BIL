@@ -397,7 +397,7 @@ export const SettingsModule: React.FC<SettingsModuleProps> = ({
                                 {c.fantasyName || c.name}
                               </td>
                               <td className="px-6 py-4">{c.cnpj}</td>
-                              <td className="px-6 py-4 text-gray-500">{c.regime.replace('_', ' ')}</td>
+                              <td className="px-6 py-4 text-gray-500">{(c.regime || 'SIMPLES_NACIONAL').replace('_', ' ')}</td>
                               <td className="px-6 py-4 text-center">
                                   <span className={`px-2 py-1 rounded-full text-xs font-bold ${c.isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
                                       {c.isActive ? 'ATIVA' : 'INATIVA'}

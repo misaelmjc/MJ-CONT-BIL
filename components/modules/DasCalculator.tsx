@@ -189,7 +189,7 @@ export const DasCalculator: React.FC<DasCalculatorProps> = ({ company, competenc
       const texto = await extrairTextoPDF(file);
       const dados = await parseExtratoPGDAS(texto);
 
-      const cnpjEmpresa = company.cnpj.replace(/\D/g, '').substring(0, 8);
+      const cnpjEmpresa = (company.cnpj || '').replace(/\D/g, '').substring(0, 8);
       const cnpjExtrato = dados.cnpj ? dados.cnpj.replace(/\D/g, '') : '';
 
       if (cnpjExtrato && cnpjEmpresa !== cnpjExtrato) {

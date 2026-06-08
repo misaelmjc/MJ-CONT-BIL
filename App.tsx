@@ -16,10 +16,8 @@ import { CommunicationModule } from './components/modules/CommunicationModule';
 import { ObligationsModule } from './components/modules/ObligationsModule';
 import { Input } from './components/ui/Input';
 import { EmptyState } from './components/ui/EmptyState';
-import { db, auth } from './lib/firebase';
-import { collection, query, where, getDocs, doc, setDoc, addDoc, updateDoc, writeBatch, orderBy } from 'firebase/firestore';
-import { handleFirestoreError, OperationType } from './lib/firebaseUtils';
-import { signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged } from 'firebase/auth';
+import { supabase } from './lib/supabase';
+import { MOCK_USERS } from './constants';
 import { Lock, AlertCircle, Scale, BookOpen, KeyRound, ArrowLeft, CheckCircle2, Ban, Search, Plus, Building2, X, Pencil, Network } from 'lucide-react';
 
 // --- MAPPERS ---
@@ -28,19 +26,19 @@ const removeUndefined = (obj: any) => Object.fromEntries(Object.entries(obj).fil
 
 const mapCompanyFromDB = (c: any): Company => ({ ...c } as Company);
 
-const mapCompanyToDB = (c: Partial<Company>) => removeUndefined({ ...c });
+const mapCompanyToDB = (c: Partial<Company>) => ({ ...c, owner_id: c.ownerId });
 
-const mapEmployeeFromDB = (e: any): Employee => ({ ...e } as Employee);
+const mapEmployeeFromDB = (e: any): Employee => ({ ...e, companyId: e.company_id } as Employee);
 
-const mapEmployeeToDB = (e: Employee) => removeUndefined({ ...e });
+const mapEmployeeToDB = (e: Employee) => ({ ...e, company_id: e.companyId });
 
-const mapEntryFromDB = (e: any): JournalEntry => ({ ...e } as JournalEntry);
+const mapEntryFromDB = (e: any): JournalEntry => ({ ...e, companyId: e.company_id, accountCode: e.account_code } as JournalEntry);
 
-const mapEntryToDB = (e: Omit<JournalEntry, 'id'>) => removeUndefined({ ...e });
+const mapEntryToDB = (e: Omit<JournalEntry, 'id'>) => ({ company_id: (e as any).companyId, date: e.date, description: e.description, value: e.value, type: e.type, account_code: e.accountCode });
 
-const mapMessageFromDB = (m: any): ChatMessage => ({ ...m } as ChatMessage);
+const mapMessageFromDB = (m: any): ChatMessage => ({ ...m, companyId: m.company_id, senderId: m.sender_id, senderName: m.sender_name, isRead: m.is_read, isAdmin: m.is_admin } as ChatMessage);
 
-const mapMessageToDB = (m: Partial<ChatMessage>) => removeUndefined({ ...m });
+const mapMessageToDB = (m: Partial<ChatMessage>) => ({ company_id: m.companyId, sender_id: m.senderId, sender_name: m.senderName, text: m.text, is_read: m.isRead, is_admin: m.isAdmin, attachment: m.attachment });
 
 // --- COMPONENTES AUXILIARES ---
 
@@ -50,24 +48,18 @@ interface LoginProps {
   onRecoverPassword: (cpf: string, mobile: string, newPass: string) => boolean;
 }
 
-const Login: React.FC<LoginProps> = ({ onLogin }) => {
+const Login: React.FC<LoginProps> = ({ onLogin, users }) => {
+  const [cpf, setCpf] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
 
-  const handleLogin = async () => {
-    try {
-      const provider = new GoogleAuthProvider();
-      const result = await signInWithPopup(auth, provider);
-      const fbUser = result.user;
-      
-      onLogin({
-        id: fbUser.uid,
-        name: fbUser.displayName || 'Usuário',
-        cpf: fbUser.email || '',
-        role: UserRole.ADMIN, // Or check roles table in a real app
-        avatar: fbUser.photoURL || undefined
-      });
-    } catch (err: any) {
-      setError('Erro ao fazer login: ' + err.message);
+  const handleLogin = () => {
+    const user = users?.find(u => u.cpf === cpf && u.password === password);
+    if (user) {
+      if (user.isBlocked) setError('Acesso bloqueado.');
+      else onLogin(user);
+    } else {
+      setError('Credenciais inválidas.');
     }
   };
 
@@ -83,6 +75,11 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
         </div>
 
         <div className="space-y-6">
+          <div className="space-y-4">
+            <Input label="CPF / Usuário" value={cpf} onChange={e => setCpf(e.target.value)} />
+            <Input label="Senha" type="password" value={password} onChange={e => setPassword(e.target.value)} />
+          </div>
+
           {error && (
             <div className="bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 p-3 rounded text-sm flex items-center gap-2 animate-shake">
               <AlertCircle size={16} /> {error}
@@ -93,7 +90,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
             onClick={handleLogin}
             className="w-full bg-gold hover:bg-yellow-500 text-slate-900 font-bold py-3 rounded-lg transition-all transform active:scale-95 shadow-lg flex items-center justify-center gap-2"
           >
-            <KeyRound size={20} /> Entrar com Google
+            <KeyRound size={20} /> Acessar
           </button>
         </div>
       </div>
@@ -123,9 +120,9 @@ const CompanySelection: React.FC<CompanySelectionProps> = ({ companies, onSelect
   const [editData, setEditData] = useState<Company | null>(null);
 
   const filteredCompanies = companies.filter(c => 
-    (c.name?.toLowerCase().includes(searchTerm.toLowerCase()) || 
-     c.fantasyName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-     c.cnpj?.includes(searchTerm))
+    ((c.name || '').toLowerCase().includes(searchTerm.toLowerCase()) || 
+     (c.fantasyName || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+     (c.cnpj || '').includes(searchTerm))
   );
 
   const matrices = companies.filter(c => c.tipoVinculo === 'matriz');
@@ -448,14 +445,14 @@ const CompanySelection: React.FC<CompanySelectionProps> = ({ companies, onSelect
                         </div>
                     )}
                     <div className="w-12 h-12 shrink-0 bg-slate-100 dark:bg-slate-900 rounded-full flex items-center justify-center text-gold font-bold text-xl group-hover:scale-110 transition-transform">
-                      {c.name.charAt(0)}
+                      {String(c.name || 'E').charAt(0).toUpperCase()}
                     </div>
                     <div className="flex-1 pr-6">
-                      <h3 className="font-bold text-slate-800 dark:text-white group-hover:text-gold transition-colors line-clamp-1">{c.fantasyName || c.name}</h3>
-                      <p className="text-sm text-gray-500">{c.cnpj}</p>
+                      <h3 className="font-bold text-slate-800 dark:text-white group-hover:text-gold transition-colors line-clamp-1">{c.fantasyName || c.name || 'Empresa Sem Nome'}</h3>
+                      <p className="text-sm text-gray-500">{c.cnpj || 'Sem CNPJ'}</p>
                       <div className="flex flex-wrap gap-1 mt-1">
                           <span className="text-xs bg-slate-200 dark:bg-slate-800 text-gray-600 dark:text-gray-300 px-2 py-0.5 rounded inline-block">
-                            {c.regime.replace('_', ' ')}
+                            {(c.regime || 'SIMPLES').replace('_', ' ')}
                           </span>
                           {c.tipoVinculo === 'matriz' && (
                               <span className="text-xs bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 px-2 py-0.5 rounded inline-flex items-center gap-1 font-bold">
@@ -464,7 +461,7 @@ const CompanySelection: React.FC<CompanySelectionProps> = ({ companies, onSelect
                           )}
                           {c.tipoVinculo === 'filial' && (
                               <span className="text-xs bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 px-2 py-0.5 rounded inline-flex items-center gap-1 font-bold">
-                                  FILIAL {companies.find(m => m.id === c.matrizId)?.name ? `DE ${companies.find(m => m.id === c.matrizId)?.name.substring(0, 15)}...` : ''}
+                                  FILIAL {companies.find(m => m.id === c.matrizId)?.name ? `DE ${companies.find(m => m.id === c.matrizId)?.name?.substring(0, 15)}...` : ''}
                               </span>
                           )}
                       </div>
@@ -498,25 +495,20 @@ const App: React.FC = () => {
   const [journalEntries, setJournalEntries] = useState<JournalEntry[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
 
-  // Carregar dados iniciais do Firebase
+  // Carregar dados iniciais do Supabase
   useEffect(() => {
-    let unsubscribe: () => void;
-    
     async function loadInitialData() {
       setIsLoading(true);
       
       try {
-        if (!auth.currentUser) {
+        if (!user) {
            setIsLoading(false);
            return;
         }
 
         // Carregar Empresas
-        const companiesCol = collection(db, 'companies');
-        const cosSnapshot = await getDocs(query(companiesCol, where('ownerId', '==', auth.currentUser.uid)));
-        const cos = cosSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as any));
-        
-        if (cos.length > 0) {
+        const { data: cos, error: cosErr } = await supabase.from('companies').select('*');
+        if (cos) {
           setCompanies(cos.map(mapCompanyFromDB));
         } else {
           setCompanies([]);
@@ -524,23 +516,20 @@ const App: React.FC = () => {
 
         // Se houver uma empresa selecionada, carregar dados específicos
         if (company) {
-          const empsCol = collection(db, `companies/${company.id}/employees`);
-          const empsSnapshot = await getDocs(empsCol);
-          setEmployees(empsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as any)).map(mapEmployeeFromDB));
+          const { data: emps } = await supabase.from('employees').select('*').eq('company_id', company.id);
+          if (emps) setEmployees(emps.map(mapEmployeeFromDB));
 
-          const entriesCol = collection(db, `companies/${company.id}/journalEntries`);
-          const entriesSnapshot = await getDocs(query(entriesCol, orderBy('date', 'desc')));
-          setJournalEntries(entriesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as any)).map(mapEntryFromDB));
+          const { data: entries } = await supabase.from('journal_entries').select('*').eq('company_id', company.id).order('date', { ascending: false });
+          if (entries) setJournalEntries(entries.map(mapEntryFromDB));
 
-          const msgsCol = collection(db, `companies/${company.id}/chatMessages`);
-          const msgsSnapshot = await getDocs(msgsCol);
-          setMessages(msgsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as any)).map(mapMessageFromDB));
+          const { data: msgs } = await supabase.from('chat_messages').select('*').eq('company_id', company.id);
+          if (msgs) setMessages(msgs.map(mapMessageFromDB));
         }
       } catch (error) {
-        handleFirestoreError(error, OperationType.GET, 'multiple paths');
+        console.error(error);
+      } finally {
+        setIsLoading(false);
       }
-      
-      setIsLoading(false);
     }
 
     if (user) {
@@ -550,46 +539,29 @@ const App: React.FC = () => {
     }
   }, [company?.id, user]);
 
-  useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (fbUser) => {
-      if (fbUser) {
-        setUser({
-          id: fbUser.uid,
-          name: fbUser.displayName || 'Usuário',
-          cpf: fbUser.email || '',
-          role: UserRole.ADMIN,
-          avatar: fbUser.photoURL || undefined
-        });
-      } else {
-        setUser(null);
-        setIsLoading(false);
-      }
-    });
-    return () => unsub();
-  }, []);
-
   const handleAddCompany = async (c: Partial<Company>) => {
-    if (!auth.currentUser) return;
-    c.ownerId = auth.currentUser.uid;
+    if (!user) return;
     const payload = mapCompanyToDB(c);
     
     try {
-      const docRef = await addDoc(collection(db, 'companies'), payload);
-      const newCompany = { ...payload, id: docRef.id };
-      setCompanies([...companies, mapCompanyFromDB(newCompany)]);
+      const { data, error } = await supabase.from('companies').insert([payload]).select();
+      if (data && data[0]) {
+        setCompanies([...companies, mapCompanyFromDB(data[0])]);
+      }
     } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, 'companies');
+      console.error(error);
     }
   };
 
   const handleUpdateCompany = async (updated: Company) => {
     try {
       const payload = mapCompanyToDB(updated);
-      const docRef = doc(db, 'companies', updated.id);
-      await setDoc(docRef, payload, { merge: true });
-      setCompanies(prev => prev.map(c => c.id === updated.id ? mapCompanyFromDB({ ...payload, id: updated.id }) : c));
+      const { data, error } = await supabase.from('companies').update(payload).eq('id', updated.id).select();
+      if (data && data[0]) {
+        setCompanies(prev => prev.map(c => c.id === updated.id ? mapCompanyFromDB(data[0]) : c));
+      }
     } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, 'companies');
+      console.error(error);
     }
   };
 
@@ -597,10 +569,12 @@ const App: React.FC = () => {
     if (!company) return;
     const payload = mapEmployeeToDB(e);
     try {
-      const docRef = await addDoc(collection(db, `companies/${company.id}/employees`), payload);
-      setEmployees([...employees, mapEmployeeFromDB({ ...payload, id: docRef.id })]);
+      const { data, error } = await supabase.from('employees').insert([{ ...payload, company_id: company.id }]).select();
+      if (data && data[0]) {
+        setEmployees([...employees, mapEmployeeFromDB(data[0])]);
+      }
     } catch (error) {
-       handleFirestoreError(error, OperationType.CREATE, `companies/${company.id}/employees`);
+       console.error(error);
     }
   };
 
@@ -608,10 +582,12 @@ const App: React.FC = () => {
     if (!company) return;
     const payload = mapEntryToDB({...entry, companyId: company.id} as any);
     try {
-      const docRef = await addDoc(collection(db, `companies/${company.id}/journalEntries`), payload);
-      setJournalEntries(prev => [mapEntryFromDB({ ...payload, id: docRef.id }), ...prev]);
+      const { data, error } = await supabase.from('journal_entries').insert([payload]).select();
+      if (data && data[0]) {
+        setJournalEntries(prev => [mapEntryFromDB(data[0]), ...prev]);
+      }
     } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, `companies/${company.id}/journalEntries`);
+      console.error(error);
     }
   };
 
@@ -631,25 +607,25 @@ const App: React.FC = () => {
     });
     
     try {
-      const docRef = await addDoc(collection(db, `companies/${compId}/chatMessages`), msgPayload);
-      setMessages(prev => [...prev, mapMessageFromDB({ ...msgPayload, id: docRef.id })]);
+      const { data, error } = await supabase.from('chat_messages').insert([msgPayload]).select();
+      if (data && data[0]) {
+        setMessages(prev => [...prev, mapMessageFromDB(data[0])]);
+      }
     } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, `companies/${compId}/chatMessages`);
+      console.error(error);
     }
   };
 
   const handleMarkAsRead = async (ids: string[]) => {
     if (!company) return;
     try {
-      const batch = writeBatch(db);
-      ids.forEach(id => {
-        const docRef = doc(db, `companies/${company.id}/chatMessages`, id);
-        batch.update(docRef, { is_read: true });
-      });
-      await batch.commit();
+      // Supabase lacks an easy IN statement updater with select but we can do a loop or match
+      for (let id of ids) {
+         await supabase.from('chat_messages').update({ is_read: true }).eq('id', id);
+      }
       setMessages(prev => prev.map(m => ids.includes(m.id) ? { ...m, isRead: true } : m));
     } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `companies/${company.id}/chatMessages`);
+      console.error(error);
     }
   };
 
@@ -661,7 +637,7 @@ const App: React.FC = () => {
   }
 
   if (!user) {
-    return <Login onLogin={setUser} />;
+    return <Login onLogin={setUser} users={MOCK_USERS} onRecoverPassword={handleRecoverPassword} />;
   }
 
   if (!company) {
@@ -682,14 +658,14 @@ const App: React.FC = () => {
       company={company} 
       currentView={currentView} 
       onChangeView={setCurrentView}
-      onLogout={() => signOut(auth)}
+      onLogout={() => setUser(null)}
       onChangeCompany={() => setCompany(null)}
       unreadMessagesCount={messages.filter(m => !m.isRead).length}
     >
       {user.role === UserRole.USER && (
          <div className="mb-4 bg-slate-50 dark:bg-slate-800 border-l-4 border-gold p-4 shadow-sm flex items-center gap-3">
            <Lock size={16} className="text-gold" />
-           <span className="text-sm text-slate-600 dark:text-slate-300">Modo Leitura: Dados sincronizados com Firebase Cloud.</span>
+           <span className="text-sm text-slate-600 dark:text-slate-300">Modo Leitura: Dados sincronizados com Supabase Cloud.</span>
          </div>
       )}
       
