@@ -522,7 +522,7 @@ const App: React.FC = () => {
 
           const { data: entries, error: errEntries } = await supabase.from('journal_entries').select('*').eq('company_id', company.id).order('date', { ascending: false });
           if (entries && entries.length > 0) setJournalEntries(entries.map(mapEntryFromDB));
-          else setJournalEntries(MOCK_JOURNAL_ENTRIES.filter(e => e.companyId === company.id));
+          else setJournalEntries(MOCK_JOURNAL_ENTRIES);
 
           const { data: msgs, error: errMsgs } = await supabase.from('chat_messages').select('*').eq('company_id', company.id);
           if (msgs && msgs.length > 0) setMessages(msgs.map(mapMessageFromDB));
@@ -533,7 +533,7 @@ const App: React.FC = () => {
         setCompanies(MOCK_COMPANIES);
         if (company) {
           setEmployees(MOCK_EMPLOYEES.filter(e => e.companyId === company.id));
-          setJournalEntries(MOCK_JOURNAL_ENTRIES.filter(e => e.companyId === company.id));
+          setJournalEntries(MOCK_JOURNAL_ENTRIES);
           setMessages(MOCK_CHAT_MESSAGES.filter(m => m.companyId === company.id));
         }
       } finally {

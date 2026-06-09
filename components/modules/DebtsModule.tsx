@@ -4,6 +4,8 @@ import { UserRole, Company, InstallmentPlan, InstallmentItem, TaxDebt, ActiveDeb
 import { MOCK_PLANS, MOCK_INSTALLMENTS, MOCK_OPEN_DEBTS, MOCK_ACTIVE_DEBTS } from '../../constants';
 import { Card } from '../ui/Card';
 import { Input } from '../ui/Input';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 import { 
   FileWarning, 
   Landmark, 
@@ -20,7 +22,10 @@ import {
   Save,
   X,
   Mail,
-  MoreVertical
+  MoreVertical,
+  ClipboardList,
+  Trash2,
+  Download
 } from 'lucide-react';
 
 interface DebtsModuleProps {
@@ -30,9 +35,33 @@ interface DebtsModuleProps {
 
 export const DebtsModule: React.FC<DebtsModuleProps> = ({ userRole, company }) => {
   const isAdmin = userRole === UserRole.ADMIN;
-  const [activePillar, setActivePillar] = useState<'PARCELAMENTOS' | 'SITUACAO_FISCAL' | 'DIVIDA_ATIVA' | 'DASHBOARD'>('DASHBOARD');
+  const [activePillar, setActivePillar] = useState<'PARCELAMENTOS' | 'SITUACAO_FISCAL' | 'DIVIDA_ATIVA' | 'DASHBOARD' | 'DIAGNOSTICO'>('DASHBOARD');
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [notification, setNotification] = useState<string | null>(null);
+
+  const [diagPercentage, setDiagPercentage] = useState<number>(85);
+  const [diagStatus, setDiagStatus] = useState<'Regular' | 'Em Atenção' | 'Crítico' | 'Irregular'>('Regular');
+  const [diagObs, setDiagObs] = useState<string>('Empresa em processo de regularização fiscal. Parcelamento do DAS aprovado, aguardando retorno da Receita sobre DARF. Recomenda-se acompanhamento quinzenal.');
+
+  const [diagDebts, setDiagDebts] = useState<{ id: string, type: string, value: number, dueDate: string }[]>([
+    { id: '1', type: 'DAS', value: 15000, dueDate: '2026-05-10' },
+    { id: '2', type: 'DARF', value: 20000, dueDate: '2026-05-15' },
+    { id: '3', type: 'ISS', value: 10000, dueDate: '2026-05-20' },
+  ]);
+
+  const [diagActions, setDiagActions] = useState<{ id: string, desc: string, status: string, resp: string, deadline: string }[]>([
+    { id: '1', desc: 'Parcelamento DAS — solicitado', status: 'Concluída', resp: 'Mikael', deadline: '' },
+    { id: '2', desc: 'DARF — aguardando análise', status: 'Em andamento', resp: '', deadline: '2026-06-15' },
+    { id: '3', desc: 'ISS — proposta de pagamento', status: 'Não iniciada', resp: '', deadline: '2026-06-20' },
+  ]);
+
+  const [editingDiagField, setEditingDiagField] = useState<string | null>(null);
+  const [isEditingObs, setIsEditingObs] = useState(false);
+  const [isAddingDebt, setIsAddingDebt] = useState(false);
+  const [isAddingAction, setIsAddingAction] = useState(false);
+  
+  const [newDiagDebt, setNewDiagDebt] = useState({ type: 'DAS', value: 0, dueDate: '' });
+  const [newDiagAction, setNewDiagAction] = useState({ desc: '', status: 'Não iniciada', resp: '', deadline: '' });
 
   // State Management
   const [plans, setPlans] = useState<InstallmentPlan[]>(MOCK_PLANS.filter(p => p.companyId === company.id));
@@ -354,6 +383,211 @@ export const DebtsModule: React.FC<DebtsModuleProps> = ({ userRole, company }) =
       </div>
   );
 
+  const renderDiagnostic = () => {
+      const totalDiagValue = diagDebts.reduce((sum, d) => sum + d.value, 0);
+      const concludedActs = diagActions.filter(a => a.status === 'Concluída').length;
+      
+      const handleGeneratePDF = () => {
+          const doc = new jsPDF();
+          
+          doc.setFontSize(16);
+          doc.text('MJ CONT — ASSESSORIA CONTÁBIL', 14, 20);
+          doc.setFontSize(14);
+          doc.text('RELATÓRIO DE DIAGNÓSTICO EMPRESARIAL', 14, 30);
+          
+          doc.setFontSize(10);
+          doc.text(`Empresa: ${company.name}`, 14, 40);
+          doc.text(`CNPJ: ${company.cnpj}`, 14, 45);
+          doc.text(`Período: Junho/2026`, 14, 50);
+          doc.text(`Gerado em: ${new Date().toLocaleString()}`, 14, 55);
+          
+          doc.setFontSize(12);
+          doc.text(`ÍNDICE DE REGULARIDADE FISCAL: ${diagPercentage}% - ${diagStatus}`, 14, 70);
+          
+          doc.text(`DÉBITOS EM ABERTO (Total: R$ ${totalDiagValue.toLocaleString('pt-BR', {minimumFractionDigits:2})})`, 14, 85);
+          
+          const debtData = diagDebts.map(d => [d.type, `R$ ${d.value.toFixed(2)}`, new Date(d.dueDate).toLocaleDateString()]);
+          autoTable(doc, {
+             startY: 90,
+             head: [['Tipo', 'Valor', 'Vencimento']],
+             body: debtData,
+          });
+          
+          const finalY = (doc as any).lastAutoTable.finalY || 90;
+          doc.text(`INICIATIVAS DE REGULARIZAÇÃO (${concludedActs} de ${diagActions.length})`, 14, finalY + 15);
+          
+          const actionData = diagActions.map(a => [a.desc, a.status, a.resp, a.deadline ? new Date(a.deadline).toLocaleDateString() : '']);
+          autoTable(doc, {
+             startY: finalY + 20,
+             head: [['Descrição', 'Status', 'Responsável', 'Prazo']],
+             body: actionData,
+          });
+          
+          const finalY2 = (doc as any).lastAutoTable.finalY || finalY + 20;
+          
+          doc.text(`OBSERVAÇÕES:`, 14, finalY2 + 15);
+          doc.setFontSize(10);
+          const splitObs = doc.splitTextToSize(diagObs, 180);
+          doc.text(splitObs, 14, finalY2 + 22);
+          
+          doc.save(`Diagnostico_${company.name}.pdf`);
+      };
+
+      return (
+          <div className="space-y-6 animate-fadeIn pb-12">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <div className="bg-slate-900 text-white p-6 rounded-lg shadow-lg border-l-4 border-gold">
+                      <h4 className="text-gray-400 text-xs font-bold uppercase tracking-widest text-center">Regularidade</h4>
+                      <p className="text-4xl font-serif font-bold mt-2 text-center text-gold">{diagPercentage}%</p>
+                  </div>
+                  <div className="bg-white dark:bg-slate-800 p-6 rounded-lg shadow-sm border border-gray-200 dark:border-slate-700">
+                      <h4 className="text-gray-500 text-xs font-bold uppercase tracking-widest text-center">Débitos Abertos</h4>
+                      <div className="flex items-center mt-2 justify-center">
+                          <span className="text-2xl font-bold text-red-500">R$ {totalDiagValue.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</span>
+                      </div>
+                  </div>
+                  <div className="bg-white dark:bg-slate-800 p-6 rounded-lg shadow-sm border border-gray-200 dark:border-slate-700">
+                      <h4 className="text-gray-500 text-xs font-bold uppercase tracking-widest text-center">Ações Pendentes</h4>
+                      <p className="text-3xl font-bold mt-2 text-slate-800 dark:text-white text-center">{diagActions.length - concludedActs}</p>
+                  </div>
+              </div>
+
+              <div className="flex justify-end">
+                  <button onClick={handleGeneratePDF} className="bg-slate-800 text-white hover:bg-slate-700 px-4 py-2 rounded-lg font-bold flex items-center gap-2 transition-colors">
+                      <Download size={18} /> Gerar Relatório PDF
+                  </button>
+              </div>
+
+              <Card title="Regularidade Fiscal">
+                 <div className="space-y-6 text-sm text-slate-700 dark:text-gray-300">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="flex items-center gap-4">
+                           <span className="font-bold w-24">Percentual:</span>
+                           {editingDiagField === 'perc' ? (
+                              <div className="flex gap-2">
+                                 <input type="number" className="border border-gold px-2 py-1 rounded w-20 bg-white dark:bg-slate-900 focus:outline-none" value={diagPercentage} onChange={e => setDiagPercentage(Number(e.target.value))} />
+                                 <button onClick={() => setEditingDiagField(null)} className="text-green-600"><CheckCircle2 size={18}/></button>
+                              </div>
+                           ) : (
+                              <div className="flex gap-4 items-center">
+                                 <span className="bg-slate-100 dark:bg-slate-900 px-3 py-1 rounded border border-gray-200 dark:border-slate-700 font-mono">{diagPercentage}%</span>
+                                 <button onClick={() => setEditingDiagField('perc')} className="text-gray-400 hover:text-gold"><Edit2 size={14}/></button>
+                              </div>
+                           )}
+                        </div>
+                        
+                        <div className="flex items-center gap-4">
+                           <span className="font-bold w-24">Status:</span>
+                           {editingDiagField === 'status' ? (
+                              <div className="flex gap-2">
+                                 <select className="border border-gold px-2 py-1 rounded bg-white dark:bg-slate-900 focus:outline-none" value={diagStatus} onChange={e => setDiagStatus(e.target.value as any)}>
+                                    <option>Regular</option><option>Em Atenção</option><option>Crítico</option><option>Irregular</option>
+                                 </select>
+                                 <button onClick={() => setEditingDiagField(null)} className="text-green-600"><CheckCircle2 size={18}/></button>
+                              </div>
+                           ) : (
+                              <div className="flex gap-4 items-center">
+                                 <span className="bg-slate-100 dark:bg-slate-900 px-3 py-1 rounded font-bold border border-gray-200 dark:border-slate-700">{diagStatus}</span>
+                                 <button onClick={() => setEditingDiagField('status')} className="text-gray-400 hover:text-gold"><Edit2 size={14}/></button>
+                              </div>
+                           )}
+                        </div>
+                    </div>
+
+                    <div>
+                        <span className="font-bold block mb-2 text-gold">Observações do Status</span>
+                        {isEditingObs ? (
+                            <div className="space-y-2">
+                                <textarea className="w-full border border-gold rounded p-3 bg-white dark:bg-slate-900 min-h-[100px] focus:outline-none" value={diagObs} onChange={e => setDiagObs(e.target.value)} />
+                                <button onClick={() => setIsEditingObs(false)} className="bg-gold text-slate-900 px-4 py-2 rounded font-bold text-xs flex items-center gap-2"><Save size={14} /> Salvar Observação</button>
+                            </div>
+                        ) : (
+                            <div className="bg-slate-50 dark:bg-slate-900/50 p-4 rounded-lg flex justify-between items-start border border-gray-200 dark:border-slate-700">
+                                <p className="italic text-gray-600 dark:text-gray-400 leading-relaxed">{diagObs}</p>
+                                <button onClick={() => setIsEditingObs(true)} className="text-gray-400 hover:text-gold shrink-0 ml-4 p-1"><Edit2 size={16}/></button>
+                            </div>
+                        )}
+                    </div>
+                 </div>
+              </Card>
+
+              <Card title="Débitos em Aberto">
+                 {isAddingDebt && (
+                    <div className="mb-4 bg-slate-50 dark:bg-slate-900 p-4 rounded-lg border border-gold flex flex-col md:flex-row gap-4 items-end animate-fadeIn">
+                       <div className="flex-1 w-full"><Input label="Tipo (ex: DAS, DARF)" value={newDiagDebt.type} onChange={e=>setNewDiagDebt({...newDiagDebt, type: e.target.value})} /></div>
+                       <div className="flex-1 w-full"><Input label="Valor R$" type="number" value={newDiagDebt.value} onChange={e=>setNewDiagDebt({...newDiagDebt, value: Number(e.target.value)})} /></div>
+                       <div className="flex-1 w-full"><Input label="Vencimento" type="date" value={newDiagDebt.dueDate} onChange={e=>setNewDiagDebt({...newDiagDebt, dueDate: e.target.value})} /></div>
+                       <div className="flex gap-2 w-full md:w-auto">
+                          <button onClick={() => { setDiagDebts([...diagDebts, { ...newDiagDebt, id: Date.now().toString() }]); setIsAddingDebt(false); setNewDiagDebt({ type:'DAS', value:0, dueDate:'' }); showNotification("Débito inserido no diagnóstico"); }} className="bg-green-600 text-white px-4 py-2 rounded flex-1 md:flex-none flex items-center justify-center gap-2"><Save size={16}/> Salvar</button>
+                          <button onClick={() => setIsAddingDebt(false)} className="bg-gray-300 text-slate-800 px-4 py-2 rounded flex-1 md:flex-none flex items-center justify-center gap-2"><X size={16}/> Cancel</button>
+                       </div>
+                    </div>
+                 )}
+                 <div className="overflow-x-auto mb-4 border border-gray-200 dark:border-slate-700 rounded-lg">
+                    <table className="w-full text-sm text-left">
+                       <thead className="bg-gray-100 dark:bg-slate-950 text-gray-600 dark:text-gray-400 font-bold uppercase text-xs">
+                           <tr><th className="px-4 py-3">Tipo</th><th className="px-4 py-3">Valor</th><th className="px-4 py-3">Vencimento</th><th className="px-4 py-3 text-right">Ação</th></tr>
+                       </thead>
+                       <tbody className="divide-y divide-gray-200 dark:divide-slate-700">
+                          {diagDebts.map(d => (
+                             <tr key={d.id} className="hover:bg-gray-50 dark:hover:bg-slate-800/50">
+                                <td className="px-4 py-3 font-bold text-slate-800 dark:text-gray-200">{d.type}</td>
+                                <td className="px-4 py-3 text-red-500 font-mono font-bold">R$ {d.value.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                                <td className="px-4 py-3 text-gray-500 dark:text-gray-400">{d.dueDate ? new Date(d.dueDate).toLocaleDateString() : '-'}</td>
+                                <td className="px-4 py-3 text-right">
+                                   <button onClick={() => { setDiagDebts(diagDebts.filter(x => x.id !== d.id)); showNotification("Removido"); }} className="text-red-400 hover:text-red-600 p-1"><Trash2 size={16}/></button>
+                                </td>
+                             </tr>
+                          ))}
+                       </tbody>
+                    </table>
+                 </div>
+                 {!isAddingDebt && <button onClick={() => setIsAddingDebt(true)} className="text-sm font-bold bg-slate-900 text-gold px-4 py-2 rounded flex items-center gap-2 hover:bg-slate-800 transition-colors"><Plus size={16} /> Adicionar Débito</button>}
+              </Card>
+
+              <Card title="Iniciativas de Regularização">
+                 {isAddingAction && (
+                    <div className="mb-4 bg-slate-50 dark:bg-slate-900 p-4 rounded-lg border border-gold flex flex-col gap-4 animate-fadeIn">
+                       <Input label="Ação" placeholder="Descreva a iniciativa" value={newDiagAction.desc} onChange={e=>setNewDiagAction({...newDiagAction, desc: e.target.value})} />
+                       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                          <div className="flex flex-col gap-1"><label className="text-sm font-medium text-gray-700 dark:text-gray-300">Status</label><select className="w-full border rounded px-3 py-2 text-sm bg-white dark:bg-slate-800 dark:border-slate-600" value={newDiagAction.status} onChange={e=>setNewDiagAction({...newDiagAction, status: e.target.value})}>
+                              <option>Não iniciada</option><option>Em andamento</option><option>Concluída</option><option>Cancelada</option>
+                          </select></div>
+                          <div className="w-full"><Input label="Responsável" value={newDiagAction.resp} onChange={e=>setNewDiagAction({...newDiagAction, resp: e.target.value})} /></div>
+                          <div className="w-full"><Input label="Prazo" type="date" value={newDiagAction.deadline} onChange={e=>setNewDiagAction({...newDiagAction, deadline: e.target.value})} /></div>
+                       </div>
+                       <div className="flex gap-2 justify-end mt-2">
+                           <button onClick={() => setIsAddingAction(false)} className="bg-gray-300 text-slate-800 px-4 py-2 rounded text-sm font-bold">Cancelar</button>
+                           <button onClick={() => { setDiagActions([...diagActions, { ...newDiagAction, id: Date.now().toString() }]); setIsAddingAction(false); setNewDiagAction({ desc:'', status:'Não iniciada', resp:'', deadline:'' }); showNotification("Ação incluída"); }} className="bg-green-600 text-white px-4 py-2 rounded text-sm font-bold flex items-center gap-2"><Save size={16}/> Salvar Ação</button>
+                       </div>
+                    </div>
+                 )}
+                 <div className="space-y-3 mb-4">
+                    {diagActions.map(a => (
+                       <div key={a.id} className="flex flex-col md:flex-row md:items-center justify-between bg-white dark:bg-slate-900 p-4 rounded-lg border border-gray-200 dark:border-slate-700 hover:border-gold transition-colors">
+                          <div className="flex items-start md:items-center gap-4">
+                             <input type="checkbox" checked={a.status === 'Concluída'} onChange={(e) => {
+                                setDiagActions(diagActions.map(x => x.id === a.id ? { ...x, status: e.target.checked ? 'Concluída' : 'Em andamento' } : x));
+                             }} className="w-5 h-5 text-gold border-gray-300 rounded focus:ring-gold flex-shrink-0 mt-0.5 md:mt-0 cursor-pointer" />
+                             <div>
+                                <p className={`text-base font-bold ${a.status === 'Concluída' ? 'line-through text-gray-400' : 'text-slate-800 dark:text-gray-100'}`}>{a.desc}</p>
+                                <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500 mt-1">
+                                   <span className={`px-2 py-0.5 rounded font-bold uppercase tracking-wider text-[10px] ${a.status === 'Concluída'? 'bg-green-100 text-green-700' : a.status === 'Em andamento' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-gray-400'}`}>{a.status}</span>
+                                   {a.resp && <span>Resp: <strong className="text-gray-700 dark:text-gray-300">{a.resp}</strong></span>}
+                                   {a.deadline && <span>Prazo: <strong className="text-gray-700 dark:text-gray-300">{new Date(a.deadline).toLocaleDateString()}</strong></span>}
+                                </div>
+                             </div>
+                          </div>
+                          <button onClick={() => { setDiagActions(diagActions.filter(x => x.id !== a.id)); showNotification("Ação removida"); }} className="text-gray-400 hover:text-red-500 self-end md:self-center mt-3 md:mt-0 p-2"><Trash2 size={18}/></button>
+                       </div>
+                    ))}
+                 </div>
+                 {!isAddingAction && <button onClick={() => setIsAddingAction(true)} className="text-sm font-bold bg-slate-900 text-gold px-4 py-2 rounded flex items-center gap-2 hover:bg-slate-800 transition-colors"><Plus size={16} /> Nova Iniciativa</button>}
+              </Card>
+          </div>
+      );
+  };
+
   const renderDividaAtiva = () => (
       <div className="space-y-6 animate-fadeIn">
           <Card title="Controle de Dívida Ativa (CDA) e Execuções">
@@ -394,6 +628,7 @@ export const DebtsModule: React.FC<DebtsModuleProps> = ({ userRole, company }) =
        {/* Top Navigation Bar */}
        <div className="bg-white dark:bg-slate-800 border-b border-gray-200 dark:border-slate-700 px-4 flex items-center gap-2 mb-6 rounded-lg shadow-sm overflow-x-auto">
            <NavDropdown id="DASHBOARD" label="Visão Geral" icon={<CalendarClock size={16} />} />
+           <NavDropdown id="DIAGNOSTICO" label="Diagnóstico Empresarial" icon={<ClipboardList size={16} />} />
            <NavDropdown id="PARCELAMENTOS" label="Parcelamentos" icon={<Landmark size={16} />} onClick={() => setSelectedPlanId(null)} />
            <NavDropdown id="SITUACAO_FISCAL" label="Situação Fiscal (Pendências)" icon={<FileWarning size={16} />} />
            <NavDropdown id="DIVIDA_ATIVA" label="Dívida Ativa & Execuções" icon={<Gavel size={16} />} />
@@ -404,6 +639,7 @@ export const DebtsModule: React.FC<DebtsModuleProps> = ({ userRole, company }) =
        {/* Content Area */}
        <div className="flex-1">
            {activePillar === 'DASHBOARD' && renderDashboard()}
+           {activePillar === 'DIAGNOSTICO' && renderDiagnostic()}
            {activePillar === 'PARCELAMENTOS' && renderParcelamentos()}
            {activePillar === 'SITUACAO_FISCAL' && renderSituacaoFiscal()}
            {activePillar === 'DIVIDA_ATIVA' && renderDividaAtiva()}

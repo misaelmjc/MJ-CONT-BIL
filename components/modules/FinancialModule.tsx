@@ -429,7 +429,7 @@ export const FinancialModule: React.FC<FinancialModuleProps> = ({ userRole = Use
                               <CartesianGrid strokeDasharray="3 3" vertical={false} />
                               <XAxis dataKey="name" />
                               <YAxis />
-                              <Tooltip cursor={{fill: 'transparent'}} formatter={(value: number) => formatCurrency(value)} contentStyle={{ backgroundColor: '#1e293b', border: 'none', color: '#fff', borderRadius: '8px' }} />
+                              <Tooltip cursor={{fill: 'transparent'}} formatter={(value: number) => formatCurrency(value)} contentStyle={{ backgroundColor: '#141414', border: 'none', color: '#fff', borderRadius: '8px' }} />
                               <Bar dataKey="val" fill="#c5a059" radius={[4, 4, 0, 0]} barSize={50}>
                                 {
                                   [0,1,2,3,4].map((entry, index) => (
@@ -726,7 +726,7 @@ export const FinancialModule: React.FC<FinancialModuleProps> = ({ userRole = Use
                               <CartesianGrid strokeDasharray="3 3" vertical={false} />
                               <XAxis dataKey="name" />
                               <YAxis />
-                              <Tooltip cursor={{fill: 'transparent'}} formatter={(value: number) => formatCurrency(value)} contentStyle={{ backgroundColor: '#1e293b', border: 'none', color: '#fff', borderRadius: '8px' }} />
+                              <Tooltip cursor={{fill: 'transparent'}} formatter={(value: number) => formatCurrency(value)} contentStyle={{ backgroundColor: '#141414', border: 'none', color: '#fff', borderRadius: '8px' }} />
                               <Legend />
                               <Bar dataKey="Emissão" fill="#3b82f6" radius={[4, 4, 0, 0]} />
                               <Bar dataKey="Recebimentos" fill="#10b981" radius={[4, 4, 0, 0]} />

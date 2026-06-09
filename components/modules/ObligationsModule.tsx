@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ObligationTask, TaskStatus, Company, User, TaskTimelineEvent, TimelineEventType, TaskClientUser, TaskChecklistItem } from '../../types';
-import { Search, Filter, Play, CheckCircle2, ChevronDown, ChevronRight, Share2, UploadCloud, X, Plus, Mail, MessageSquare, FileText, Eye, Info, Clock, AlertCircle, Pencil, RefreshCw, Pin, Trash2 } from 'lucide-react';
+import { Search, Filter, Play, CheckCircle2, ChevronDown, ChevronRight, Share2, UploadCloud, X, Plus, Mail, MessageSquare, FileText, Eye, Info, Clock, AlertCircle, Pencil, RefreshCw, Pin, Trash2, MessageCircle, Download } from 'lucide-react';
 import { nanoid } from 'nanoid';
 import { supabase } from '../../lib/supabase';
 
@@ -72,6 +72,8 @@ export const ObligationsModule: React.FC<ObligationsModuleProps> = ({ company, c
   const [filterType, setFilterType] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
+  const [notification, setNotification] = useState('');
+
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   
@@ -81,6 +83,45 @@ export const ObligationsModule: React.FC<ObligationsModuleProps> = ({ company, c
   const [recorrenciaPeriodo, setRecorrenciaPeriodo] = useState('mensal');
   const [recorrenciaDate, setRecorrenciaDate] = useState('');
   const [editModo, setEditModo] = useState<'ESTA' | 'FUTURAS' | 'TODAS'>('ESTA');
+
+  const [isWppModalOpen, setIsWppModalOpen] = useState(false);
+  const [wppSelectedContact, setWppSelectedContact] = useState<any>(null);
+  const [wppEditableMessage, setWppEditableMessage] = useState('');
+  
+  const wppContactsList = React.useMemo(() => {
+     try { return JSON.parse(localStorage.getItem('wppContacts') || '[]'); } catch { return []; }
+  }, []);
+  const wppBaseTemplate = React.useMemo(() => {
+     return localStorage.getItem('wppTemplate') || `Olá {{nome_destinatario}}!\n\nSegue em anexo {{tipo_obrigacao}} referente à competência {{competencia}} da {{empresa}}.\n\nDocumentos:\n{{lista_anexos}}\n\nQualquer dúvida, estamos à disposição.\n\nAtt,\n{{nome_remetente}} - MJ CONT`;
+  }, []);
+
+  useEffect(() => {
+      if(isWppModalOpen && selectedTaskId) {
+         const task = tasks.find(t => t.id === selectedTaskId);
+         const comp = task ? companies.find(c => c.id === task.empresa_id) : null;
+         
+         const foundContact = wppContactsList.find((c: any) => c.company === comp?.name || c.company === comp?.fantasyName);
+         setWppSelectedContact(foundContact || (wppContactsList.length > 0 ? wppContactsList[0] : null));
+         
+         const defaultContactName = foundContact ? foundContact.name : (wppContactsList.length > 0 ? wppContactsList[0].name : "Cliente");
+         
+         let msg = wppBaseTemplate;
+         msg = msg.replace(/{{nome_destinatario}}/g, defaultContactName);
+         msg = msg.replace(/{{empresa}}/g, comp?.name || 'Empresa');
+         msg = msg.replace(/{{tipo_obrigacao}}/g, task?.tipo_obrigacao || 'Documento');
+         msg = msg.replace(/{{competencia}}/g, task?.competencia || 'Atual');
+         msg = msg.replace(/{{lista_anexos}}/g, `• ${task?.title || 'Documento'}.pdf\n• Comprovante de Pagamento.pdf`);
+         msg = msg.replace(/{{nome_remetente}}/g, user?.name || 'Mikael');
+         setWppEditableMessage(msg);
+      }
+  }, [isWppModalOpen, selectedTaskId, tasks, companies, wppContactsList, wppBaseTemplate, user]);
+
+  const gerarLinkWhatsApp = (telefone: string, mensagem: string) => {
+    const numeroLimpo = telefone.replace(/\D/g, '');
+    const numeroCompleto = numeroLimpo.startsWith('55') ? numeroLimpo : '55' + numeroLimpo;
+    const mensagemCodificada = encodeURIComponent(mensagem);
+    return `https://web.whatsapp.com/send?phone=${numeroCompleto}&text=${mensagemCodificada}`;
+  };
 
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
     users: false,
@@ -293,7 +334,13 @@ export const ObligationsModule: React.FC<ObligationsModuleProps> = ({ company, c
   };
 
   return (
-    <div className="flex h-[calc(100vh-64px)] w-full overflow-hidden bg-gray-50 dark:bg-slate-900">
+    <div className="flex h-[calc(100vh-64px)] w-full overflow-hidden bg-gray-50 dark:bg-slate-900 relative">
+      {notification && (
+          <div className="absolute top-6 left-1/2 -translate-x-1/2 z-[100] animate-in slide-in-from-top-2 bg-green-500 text-white p-4 rounded-lg shadow-xl flex items-center justify-between gap-4 font-medium transition-all"> 
+             <div className="flex items-center gap-3"><CheckCircle2 size={20} /> {notification}</div>
+             <button onClick={() => setNotification('')}><X size={16}/></button>
+          </div>
+      )}
       
       {/* 1. PAINEL ESQUERDO - LISTA DE TAREFAS */}
       <div className="w-80 flex-shrink-0 border-r border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex flex-col h-full anim-slide-right">
@@ -573,9 +620,31 @@ export const ObligationsModule: React.FC<ObligationsModuleProps> = ({ company, c
                     </div>
                   </button>
                   {expandedSections['attachments'] && (
-                    <div className="p-4 bg-white dark:bg-slate-900 border-t border-gray-200 dark:border-slate-700 animate-in slide-in-from-top-2 duration-300 flex flex-col items-center justify-center p-8 border-dashed border-2 m-4 rounded hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors cursor-pointer">
-                        <UploadCloud size={32} className="text-gray-400 mb-2" />
-                        <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Arraste arquivos ou clique para upload</span>
+                    <div className="bg-white dark:bg-slate-900 border-t border-gray-200 dark:border-slate-700 animate-in slide-in-from-top-2 duration-300">
+                        <div className="p-4 border-b border-gray-100 dark:border-slate-800">
+                           <div className="flex flex-col gap-3">
+                              <div className="flex justify-between items-center bg-gray-50 dark:bg-slate-800 p-3 rounded-lg border border-gray-200 dark:border-slate-700">
+                                 <div className="flex gap-3 items-center">
+                                    <div className="bg-white dark:bg-slate-700 p-2 rounded shadow-sm">
+                                      <FileText className="text-blue-500" size={24} />
+                                    </div>
+                                    <div>
+                                       <p className="text-sm font-bold text-gray-700 dark:text-gray-300">{selectedTask?.title || 'Documento'}.pdf</p>
+                                       <p className="text-xs text-gray-500">Adicionado há pouco</p>
+                                    </div>
+                                 </div>
+                                 <div className="flex gap-2">
+                                    <button className="text-xs font-bold text-slate-700 dark:text-gray-300 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 px-3 py-1.5 rounded flex items-center gap-1 hover:bg-gray-100 dark:hover:bg-slate-800 transition"><Download size={14}/> Baixar</button>
+                                    <button className="text-xs font-bold text-slate-700 dark:text-gray-300 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 px-3 py-1.5 rounded flex items-center gap-1 hover:bg-gray-100 dark:hover:bg-slate-800 transition"><RefreshCw size={14}/> Reenviar</button>
+                                    <button onClick={() => setIsWppModalOpen(true)} className="text-xs font-bold text-white bg-green-600 px-3 py-1.5 rounded flex items-center gap-1 hover:bg-green-700 transition shadow-sm"><MessageCircle size={14}/> Enviar WhatsApp</button>
+                                 </div>
+                              </div>
+                           </div>
+                        </div>
+                        <div className="flex flex-col items-center justify-center p-8 border-dashed border-2 m-4 rounded hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors cursor-pointer text-gray-400">
+                            <UploadCloud size={32} className="mb-2" />
+                            <span className="text-sm font-medium">Arraste arquivos ou clique para upload</span>
+                        </div>
                     </div>
                   )}
                 </div>
@@ -711,6 +780,82 @@ export const ObligationsModule: React.FC<ObligationsModuleProps> = ({ company, c
       </div>
 
       {/* 4. MODALS DE CADASTRO/EDIÇÃO */}
+      {isWppModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 anim-fade">
+          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto anim-scale flex flex-col">
+            <div className="sticky top-0 bg-white/90 dark:bg-slate-800/90 backdrop-blur border-b border-gray-200 dark:border-slate-700 p-5 flex justify-between items-center z-10 rounded-t-xl">
+              <h3 className="font-bold text-lg text-gray-800 dark:text-gray-100 flex items-center gap-2">
+                <MessageCircle size={18} className="text-green-500" /> Enviar via WhatsApp Web
+              </h3>
+              <button onClick={() => setIsWppModalOpen(false)} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 bg-gray-100 dark:bg-slate-700/50 hover:bg-gray-200 dark:hover:bg-slate-700 p-1.5 rounded-lg transition-colors">
+                <X size={18} />
+              </button>
+            </div>
+            
+            <div className="p-6 space-y-4">
+              <div className="flex flex-col gap-1.5 mb-4">
+                 <label className="text-sm font-semibold text-gray-700 dark:text-gray-300">Destinatário:</label>
+                 <select 
+                    className="bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-gold outline-none"
+                    value={wppSelectedContact?.id || ''}
+                    onChange={(e) => setWppSelectedContact(wppContactsList.find((c: any) => c.id === parseInt(e.target.value)))}
+                 >
+                    {wppContactsList.length === 0 && <option value="">Nenhum contato cadastrado</option>}
+                    {wppContactsList.map((c: any) => (
+                       <option key={c.id} value={c.id}>{c.name} (+{c.phone}) - {c.company}</option>
+                    ))}
+                 </select>
+                 {wppContactsList.length === 0 && (
+                    <span className="text-xs text-amber-600 font-medium">Você precisa cadastrar contatos no menu Comunicação.</span>
+                 )}
+              </div>
+
+              <div className="flex flex-col gap-1.5 flex-1">
+                 <label className="text-sm font-semibold text-gray-700 dark:text-gray-300">Mensagem pré-preenchida:</label>
+                 <textarea 
+                    className="w-full h-64 p-3 text-sm bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-lg resize-none focus:ring-2 focus:ring-gold outline-none"
+                    value={wppEditableMessage}
+                    onChange={e => setWppEditableMessage(e.target.value)}
+                 />
+                 <span className="text-xs text-gray-500 text-right">(mensagem editável antes de enviar)</span>
+              </div>
+
+              <div className="mt-4 p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 rounded flex gap-3 text-amber-800 dark:text-amber-500">
+                  <AlertCircle size={20} className="shrink-0 mt-0.5" />
+                  <p className="text-xs">
+                     Você será redirecionado para o WhatsApp Web. Certifique-se de que já está logado no seu navegador.<br/><br/>
+                     <b className="font-bold">Aviso:</b> O anexo deverá ser inserido manualmente lá no WhatsApp Web se for necessário.
+                  </p>
+              </div>
+            </div>
+            
+            <div className="p-5 border-t border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-900 flex justify-end gap-3 rounded-b-xl shrink-0">
+              <button 
+                onClick={() => setIsWppModalOpen(false)} 
+                className="px-4 py-2 border border-gray-300 dark:border-slate-600 text-gray-700 dark:text-gray-300 rounded-lg font-bold text-sm hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+               >
+                Cancelar
+              </button>
+              <button 
+                disabled={!wppSelectedContact}
+                onClick={() => {
+                   if(wppSelectedContact) {
+                      const link = gerarLinkWhatsApp(wppSelectedContact.phone, wppEditableMessage);
+                      window.open(link, '_blank');
+                      setIsWppModalOpen(false);
+                      setNotification('Link gerado! Redirecionando...');
+                      setTimeout(() => setNotification(''), 3000);
+                   }
+                }} 
+                className="px-6 py-2 bg-green-500 hover:bg-green-600 disabled:opacity-50 text-white rounded-lg font-bold shadow-sm flex items-center gap-2 transition-transform active:scale-95 text-sm"
+              >
+                <MessageCircle size={16} /> Abrir WhatsApp
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {(isCreateModalOpen || isEditModalOpen) && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 anim-fade">
           <div className="bg-white dark:bg-slate-800 rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto anim-scale flex flex-col">

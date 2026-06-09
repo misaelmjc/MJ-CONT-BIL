@@ -11,6 +11,7 @@ import {
   CalendarClock, UserMinus, Umbrella, Plus, User, Search, X, UserPlus
 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart as RePieChart, Pie, Cell } from 'recharts';
+import { CalculadorasTrabalhistas } from './calculators/CalculadorasTrabalhistas';
 
 interface PersonnelModuleProps {
   userRole: UserRole;
@@ -435,7 +436,7 @@ export const PersonnelModule: React.FC<PersonnelModuleProps> = ({ userRole, comp
                           <ResponsiveContainer>
                               <RePieChart>
                                   <Pie data={SECTOR_COST_DATA} dataKey="custo" nameKey="name" cx="50%" cy="50%" outerRadius={80} label>
-                                      {SECTOR_COST_DATA.map((entry, index) => <Cell key={`cell-${index}`} fill={['#0f172a', '#3b82f6', '#10b981', '#f59e0b'][index % 4]} />)}
+                                      {SECTOR_COST_DATA.map((entry, index) => <Cell key={`cell-${index}`} fill={['#1f1f1f', '#3b82f6', '#10b981', '#f59e0b'][index % 4]} />)}
                                   </Pie>
                                   <Tooltip formatter={(val: number) => `R$ ${val.toLocaleString()}`} />
                                   <Legend />
@@ -450,7 +451,7 @@ export const PersonnelModule: React.FC<PersonnelModuleProps> = ({ userRole, comp
                                   <CartesianGrid strokeDasharray="3 3" vertical={false} />
                                   <XAxis dataKey="name" />
                                   <YAxis />
-                                  <Tooltip formatter={(val: number) => `R$ ${val.toLocaleString()}`} contentStyle={{backgroundColor: '#1e293b', color: '#fff', border: 'none'}} />
+                                  <Tooltip formatter={(val: number) => `R$ ${val.toLocaleString()}`} contentStyle={{backgroundColor: '#141414', color: '#fff', border: 'none'}} />
                                   <Bar dataKey="valor" fill="#c5a059" radius={[4,4,0,0]} />
                               </BarChart>
                           </ResponsiveContainer>
@@ -505,7 +506,7 @@ export const PersonnelModule: React.FC<PersonnelModuleProps> = ({ userRole, comp
            {activePillar === 'CADASTRO' && renderCadastro()}
            {activePillar === 'PROCESSOS' && renderProcesses()}
            {activePillar === 'RELATORIOS' && renderReports()}
-           {activePillar === 'UTILITARIOS' && <div className="text-center py-10 text-gray-500">Utilitários em desenvolvimento.</div>}
+           {activePillar === 'UTILITARIOS' && <div className="h-full pt-4"><CalculadorasTrabalhistas employees={employees} company={company} /></div>}
        </div>
     </div>
   );

@@ -271,7 +271,7 @@ export const AccountingModule: React.FC<AccountingModuleProps> = ({ userRole, co
                                   <CartesianGrid strokeDasharray="3 3" vertical={false} />
                                   <XAxis dataKey="name" />
                                   <YAxis />
-                                  <RechartsTooltip contentStyle={{backgroundColor: '#1e293b', border: 'none', color: '#fff'}} />
+                                  <RechartsTooltip contentStyle={{backgroundColor: '#141414', border: 'none', color: '#fff'}} />
                                   <Bar dataKey="val" fill="#c5a059" radius={[4,4,0,0]} />
                               </BarChart>
                           </ResponsiveContainer>

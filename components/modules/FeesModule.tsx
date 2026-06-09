@@ -278,7 +278,7 @@ export const FeesModule: React.FC<FeesModuleProps> = ({ userRole, onNavigateHome
                            <ResponsiveContainer>
                                <PieChart>
                                    <Pie data={[{name: 'Recorrente', value: 85}, {name: 'Eventual', value: 15}]} cx="50%" cy="50%" innerRadius={60} outerRadius={80} dataKey="value">
-                                       <Cell fill="#0f172a" />
+                                       <Cell fill="#1f1f1f" />
                                        <Cell fill="#c5a059" />
                                    </Pie>
                                    <Tooltip />

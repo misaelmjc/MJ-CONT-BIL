@@ -93,7 +93,7 @@ export const TaxPlanningModule: React.FC<TaxPlanningModuleProps> = ({ company })
                     </div>
                 }
             >
-               <div className="h-64 w-full"> <ResponsiveContainer width="100%" height="100%"> <BarChart data={chartData} layout="horizontal" margin={{ top: 20, right: 30, left: 20, bottom: 5 }}> <CartesianGrid strokeDasharray="3 3" vertical={false} /> <XAxis dataKey="name" /> <YAxis /> <Tooltip contentStyle={{ backgroundColor: '#1e293b', border: 'none', color: '#fff', borderRadius: '8px' }} cursor={{fill: 'transparent'}} /> <Bar dataKey="imposto" fill="#c5a059" barSize={60} radius={[4, 4, 0, 0]} name="Custo Mensal (R$)" /> </BarChart> </ResponsiveContainer> </div>
+               <div className="h-64 w-full"> <ResponsiveContainer width="100%" height="100%"> <BarChart data={chartData} layout="horizontal" margin={{ top: 20, right: 30, left: 20, bottom: 5 }}> <CartesianGrid strokeDasharray="3 3" vertical={false} /> <XAxis dataKey="name" /> <YAxis /> <Tooltip contentStyle={{ backgroundColor: '#141414', border: 'none', color: '#fff', borderRadius: '8px' }} cursor={{fill: 'transparent'}} /> <Bar dataKey="imposto" fill="#c5a059" barSize={60} radius={[4, 4, 0, 0]} name="Custo Mensal (R$)" /> </BarChart> </ResponsiveContainer> </div>
             </Card>
          </div>
       </div>

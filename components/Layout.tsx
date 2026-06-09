@@ -39,7 +39,8 @@ import {
   CircleHelp,
   Maximize,
   Minimize,
-  Command
+  Command,
+  Phone
 } from 'lucide-react';
 import { CommandPalette } from './ui/CommandPalette';
 
@@ -100,7 +101,10 @@ export const Layout: React.FC<LayoutProps> = ({
   unreadMessagesCount = 0,
   children 
 }) => {
-  const [isDark, setIsDark] = React.useState(false);
+  const [isDark, setIsDark] = React.useState(() => {
+    const saved = localStorage.getItem('theme');
+    return saved ? saved === 'dark' : true;
+  });
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarHovered, setIsSidebarHovered] = useState(false);
   const [expandedMenus, setExpandedMenus] = useState<string[]>([]);
@@ -123,8 +127,10 @@ export const Layout: React.FC<LayoutProps> = ({
   React.useEffect(() => {
     if (isDark) {
       document.documentElement.classList.add('dark');
+      localStorage.setItem('theme', 'dark');
     } else {
       document.documentElement.classList.remove('dark');
+      localStorage.setItem('theme', 'light');
     }
   }, [isDark]);
 
@@ -253,7 +259,9 @@ export const Layout: React.FC<LayoutProps> = ({
       icon: <Mail size={20} />,
       subItems: [
         { id: 'ENVIAR_EMAIL', label: 'Enviar Email', icon: <Send size={14} /> },
-        { id: 'TEMPLATES', label: 'Templates Base', icon: <FileText size={14} /> },
+        { id: 'CONTATOS_WPP', label: 'Contatos WhatsApp', icon: <Phone size={14} /> },
+        { id: 'TEMPLATES', label: 'Templates Email', icon: <FileText size={14} /> },
+        { id: 'TEMPLATE_WPP', label: 'Template WhatsApp', icon: <FileText size={14} /> },
         { id: 'LOGS', label: 'Logs de Envio', icon: <List size={14} /> },
         { id: 'CONFIG_RESEND', label: 'Configurações (API)', icon: <Settings size={14} /> },
       ]

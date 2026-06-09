@@ -15,7 +15,7 @@ interface ResendConfig {
 }
 
 export const CommunicationModule: React.FC<CommunicationModuleProps> = ({ company }) => {
-  const [activeTab, setActiveTab] = useState<'ENVIAR_EMAIL' | 'TEMPLATES' | 'LOGS' | 'CONFIG_API'>('ENVIAR_EMAIL');
+  const [activeTab, setActiveTab] = useState<'ENVIAR_EMAIL' | 'CONTATOS_WPP' | 'TEMPLATES' | 'TEMPLATE_WPP' | 'LOGS' | 'CONFIG_API'>('ENVIAR_EMAIL');
   
   const [config, setConfig] = useState<ResendConfig>({ apiKey: '', senderEmail: '', senderName: '' });
   const [evoConfig, setEvoConfig] = useState<{apiKey: string; apiUrl: string; instanceName: string; status: string}>({
@@ -36,6 +36,32 @@ export const CommunicationModule: React.FC<CommunicationModuleProps> = ({ compan
   const [emailBody, setEmailBody] = useState('');
   const [attachments, setAttachments] = useState<File[]>([]);
   const [isSending, setIsSending] = useState(false);
+
+  // Wpp State
+  const [wppContacts, setWppContacts] = useState<any[]>(() => {
+     try { return JSON.parse(localStorage.getItem('wppContacts') || '[]'); } catch { return []; }
+  });
+  const [wppTemplate, setWppTemplate] = useState(() => {
+     return localStorage.getItem('wppTemplate') || `Olá {{nome_destinatario}}!
+
+Segue em anexo {{tipo_obrigacao}} referente à competência {{competencia}} da {{empresa}}.
+
+Documentos:
+{{lista_anexos}}
+
+Qualquer dúvida, estamos à disposição.
+
+Att,
+{{nome_remetente}} - MJ CONT`;
+  });
+
+  useEffect(() => {
+      localStorage.setItem('wppContacts', JSON.stringify(wppContacts));
+  }, [wppContacts]);
+
+  useEffect(() => {
+      localStorage.setItem('wppTemplate', wppTemplate);
+  }, [wppTemplate]);
 
   // Logs state
   const [logs, setLogs] = useState<any[]>([]);
@@ -269,11 +295,13 @@ export const CommunicationModule: React.FC<CommunicationModuleProps> = ({ compan
 
   return (
     <div className="space-y-6">
-      <div className="flex bg-slate-100 dark:bg-slate-900 rounded p-1">
-        <button onClick={() => setActiveTab('ENVIAR_EMAIL')} className={`flex-1 py-2 text-sm font-bold rounded ${activeTab === 'ENVIAR_EMAIL' ? 'bg-white dark:bg-slate-800 text-gold shadow' : 'text-gray-500'}`}>Enviar Email</button>
-        <button onClick={() => setActiveTab('TEMPLATES')} className={`flex-1 py-2 text-sm font-bold rounded ${activeTab === 'TEMPLATES' ? 'bg-white dark:bg-slate-800 text-gold shadow' : 'text-gray-500'}`}>Templates</button>
-        <button onClick={() => setActiveTab('LOGS')} className={`flex-1 py-2 text-sm font-bold rounded ${activeTab === 'LOGS' ? 'bg-white dark:bg-slate-800 text-gold shadow' : 'text-gray-500'}`}>Logs de Envio</button>
-        <button onClick={() => setActiveTab('CONFIG_API')} className={`flex-1 py-2 text-sm font-bold rounded ${activeTab === 'CONFIG_API' ? 'bg-white dark:bg-slate-800 text-gold shadow' : 'text-gray-500'}`}>Configurações API</button>
+      <div className="flex bg-slate-100 dark:bg-slate-900 rounded p-1 overflow-x-auto">
+        <button onClick={() => setActiveTab('ENVIAR_EMAIL')} className={`flex-1 py-2 px-3 whitespace-nowrap text-sm font-bold rounded ${activeTab === 'ENVIAR_EMAIL' ? 'bg-white dark:bg-slate-800 text-gold shadow' : 'text-gray-500'}`}>Enviar Email</button>
+        <button onClick={() => setActiveTab('CONTATOS_WPP')} className={`flex-1 py-2 px-3 whitespace-nowrap text-sm font-bold rounded ${activeTab === 'CONTATOS_WPP' ? 'bg-white dark:bg-slate-800 text-gold shadow' : 'text-gray-500'}`}>Contatos WhatsApp</button>
+        <button onClick={() => setActiveTab('TEMPLATES')} className={`flex-1 py-2 px-3 whitespace-nowrap text-sm font-bold rounded ${activeTab === 'TEMPLATES' ? 'bg-white dark:bg-slate-800 text-gold shadow' : 'text-gray-500'}`}>Templates Email</button>
+        <button onClick={() => setActiveTab('TEMPLATE_WPP')} className={`flex-1 py-2 px-3 whitespace-nowrap text-sm font-bold rounded ${activeTab === 'TEMPLATE_WPP' ? 'bg-white dark:bg-slate-800 text-gold shadow' : 'text-gray-500'}`}>Template WhatsApp</button>
+        <button onClick={() => setActiveTab('LOGS')} className={`flex-1 py-2 px-3 whitespace-nowrap text-sm font-bold rounded ${activeTab === 'LOGS' ? 'bg-white dark:bg-slate-800 text-gold shadow' : 'text-gray-500'}`}>Logs de Envio</button>
+        <button onClick={() => setActiveTab('CONFIG_API')} className={`flex-1 py-2 px-3 whitespace-nowrap text-sm font-bold rounded ${activeTab === 'CONFIG_API' ? 'bg-white dark:bg-slate-800 text-gold shadow' : 'text-gray-500'}`}>Configurações API</button>
       </div>
 
       {activeTab === 'ENVIAR_EMAIL' && (
@@ -467,9 +495,110 @@ export const CommunicationModule: React.FC<CommunicationModuleProps> = ({ compan
                ) : null}
             </div>
 
-            <div className="pt-6 mt-6 border-t border-gray-200 dark:border-slate-700 flex items-center justify-end">
+            <div className="pt-6 mt-6 flex items-center justify-end">
                 <button onClick={saveConfig} disabled={isSavingConfig} className="bg-gold text-slate-900 px-6 py-2 rounded font-bold hover:bg-yellow-500 flex items-center gap-2">
                     <Save size={16} /> Salvar Tudo
+                </button>
+            </div>
+         </div>
+      )}
+
+      {activeTab === 'CONTATOS_WPP' && (
+         <div className="bg-white dark:bg-slate-800 rounded-lg p-6 shadow-sm border border-gray-200 dark:border-slate-700 animate-fadeIn">
+            <h2 className="text-xl font-bold flex items-center gap-2 mb-2"><FileText className="text-gold" /> Contatos WhatsApp</h2>
+            <p className="text-sm text-gray-500 mb-6 pb-6 border-b border-gray-200 dark:border-slate-700">
+               Gerencie os contatos para envio direto de mensagens via WhatsApp Web.
+            </p>
+
+            <div className="max-w-xl space-y-4 mb-6 p-4 border border-gray-200 dark:border-slate-700 rounded bg-gray-50 dark:bg-slate-900/50">
+                <h3 className="font-bold text-sm text-gray-700 dark:text-gray-300">Novo Contato</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <Input label="Nome" placeholder="Ex: Financeiro - Fox" id="wpp-name" />
+                    <Input label="WhatsApp (apenas números ou +55)" placeholder="+55 (11) 98765-4321" id="wpp-phone" />
+                    <Input label="Empresa Vinculada" placeholder="Ex: FOX INLINE" id="wpp-company" />
+                </div>
+                <button className="bg-slate-900 text-gold px-4 py-2 rounded text-sm font-bold flex items-center gap-2 hover:bg-slate-800" onClick={() => {
+                    const name = (document.getElementById('wpp-name') as HTMLInputElement).value;
+                    const phone = (document.getElementById('wpp-phone') as HTMLInputElement).value;
+                    const comp = (document.getElementById('wpp-company') as HTMLInputElement).value;
+                    if(name && phone) {
+                        const cleanPhone = phone.replace(/\D/g, '');
+                        if(cleanPhone.length < 10) { alert('Número inválido'); return; }
+                        setWppContacts([...wppContacts, { id: Date.now(), name, phone: cleanPhone, company: comp }]);
+                        (document.getElementById('wpp-name') as HTMLInputElement).value = '';
+                        (document.getElementById('wpp-phone') as HTMLInputElement).value = '';
+                        (document.getElementById('wpp-company') as HTMLInputElement).value = '';
+                    }
+                }}>
+                    Adicionar Contato
+                </button>
+            </div>
+
+            <div className="overflow-x-auto">
+                <table className="w-full text-left">
+                   <thead>
+                      <tr className="border-b border-gray-200 dark:border-slate-700 text-sm">
+                         <th className="pb-3 text-gray-500">Nome</th>
+                         <th className="pb-3 text-gray-500">WhatsApp</th>
+                         <th className="pb-3 text-gray-500">Empresa</th>
+                         <th className="pb-3 text-gray-500 text-right">Ação</th>
+                      </tr>
+                   </thead>
+                   <tbody>
+                      {wppContacts.length === 0 ? (
+                         <tr><td colSpan={4} className="py-6 text-center text-gray-500">Nenhum contato adicionado.</td></tr>
+                      ) : (
+                         wppContacts.map(c => (
+                            <tr key={c.id} className="border-b border-gray-50 dark:border-slate-800/50 text-sm hover:bg-slate-50 dark:hover:bg-slate-800/80">
+                               <td className="py-3 px-1 font-bold">{c.name}</td>
+                               <td className="py-3 px-1 font-mono text-gray-600 dark:text-gray-300">+{c.phone}</td>
+                               <td className="py-3 px-1 text-gray-600 dark:text-gray-300">{c.company}</td>
+                               <td className="py-3 px-1 text-right">
+                                  <button onClick={() => setWppContacts(wppContacts.filter(x => x.id !== c.id))} className="text-red-400 hover:text-red-600 p-1"><Trash2 size={16}/></button>
+                               </td>
+                            </tr>
+                         ))
+                      )}
+                   </tbody>
+                </table>
+            </div>
+         </div>
+      )}
+
+      {activeTab === 'TEMPLATE_WPP' && (
+         <div className="bg-white dark:bg-slate-800 rounded-lg p-6 shadow-sm border border-gray-200 dark:border-slate-700 animate-fadeIn">
+            <div className="flex justify-between items-center mb-6 pb-4 border-b border-gray-200 dark:border-slate-700">
+               <div>
+                  <h2 className="text-xl font-bold flex items-center gap-2"><FileText className="text-gold" /> Template WhatsApp</h2>
+                  <p className="text-sm text-gray-500 mt-1">Configure o modelo de mensagem preenchido automaticamente no WhatsApp Web.</p>
+               </div>
+            </div>
+
+            <div className="mb-6">
+               <div className="flex items-center justify-between mb-2">
+                  <label className="text-sm font-bold text-gray-700 dark:text-gray-300">Mensagem Padrão *</label>
+               </div>
+               <textarea 
+                  className="w-full h-48 px-3 py-2 rounded-md border text-sm bg-white dark:bg-slate-900 border-gray-300 dark:border-slate-700 focus:ring-2 focus:ring-gold focus:outline-none"
+                  value={wppTemplate}
+                  onChange={e => setWppTemplate(e.target.value)}
+               />
+               <div className="mt-4 p-4 rounded-lg bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700">
+                   <h4 className="font-bold text-sm mb-2 text-gray-700 dark:text-gray-300">Variáveis Suportadas:</h4>
+                   <ul className="text-xs text-gray-500 space-y-1">
+                       <li><b>{'{'}nome_destinatario{'}'}</b> - Nome do contato</li>
+                       <li><b>{'{'}empresa{'}'}</b> - Nome da empresa enviada</li>
+                       <li><b>{'{'}tipo_obrigacao{'}'}</b> - Tipo de obrigação (DAS, DARF, etc)</li>
+                       <li><b>{'{'}competencia{'}'}</b> - Mês/Ano da obrigação</li>
+                       <li><b>{'{'}lista_anexos{'}'}</b> - Lista dos arquivos gerados</li>
+                       <li><b>{'{'}nome_remetente{'}'}</b> - Seu nome (usuário logado)</li>
+                   </ul>
+               </div>
+            </div>
+            
+            <div className="flex justify-end pt-4 border-t border-gray-200 dark:border-slate-700">
+                <button className="bg-gold text-slate-900 px-6 py-2 rounded font-bold hover:bg-yellow-500 flex items-center gap-2">
+                    <Save size={16} /> Salvar Template
                 </button>
             </div>
          </div>
