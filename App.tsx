@@ -17,7 +17,7 @@ import { ObligationsModule } from './components/modules/ObligationsModule';
 import { Input } from './components/ui/Input';
 import { EmptyState } from './components/ui/EmptyState';
 import { supabase } from './lib/supabase';
-import { MOCK_USERS } from './constants';
+import { MOCK_USERS, MOCK_COMPANIES, MOCK_EMPLOYEES, MOCK_JOURNAL_ENTRIES, MOCK_CHAT_MESSAGES } from './constants';
 import { Lock, AlertCircle, Scale, BookOpen, KeyRound, ArrowLeft, CheckCircle2, Ban, Search, Plus, Building2, X, Pencil, Network } from 'lucide-react';
 
 // --- MAPPERS ---
@@ -508,25 +508,34 @@ const App: React.FC = () => {
 
         // Carregar Empresas
         const { data: cos, error: cosErr } = await supabase.from('companies').select('*');
-        if (cos) {
+        if (cos && cos.length > 0) {
           setCompanies(cos.map(mapCompanyFromDB));
         } else {
-          setCompanies([]);
+          setCompanies(MOCK_COMPANIES);
         }
 
         // Se houver uma empresa selecionada, carregar dados específicos
         if (company) {
-          const { data: emps } = await supabase.from('employees').select('*').eq('company_id', company.id);
-          if (emps) setEmployees(emps.map(mapEmployeeFromDB));
+          const { data: emps, error: errEmps } = await supabase.from('employees').select('*').eq('company_id', company.id);
+          if (emps && emps.length > 0) setEmployees(emps.map(mapEmployeeFromDB));
+          else setEmployees(MOCK_EMPLOYEES.filter(e => e.companyId === company.id));
 
-          const { data: entries } = await supabase.from('journal_entries').select('*').eq('company_id', company.id).order('date', { ascending: false });
-          if (entries) setJournalEntries(entries.map(mapEntryFromDB));
+          const { data: entries, error: errEntries } = await supabase.from('journal_entries').select('*').eq('company_id', company.id).order('date', { ascending: false });
+          if (entries && entries.length > 0) setJournalEntries(entries.map(mapEntryFromDB));
+          else setJournalEntries(MOCK_JOURNAL_ENTRIES.filter(e => e.companyId === company.id));
 
-          const { data: msgs } = await supabase.from('chat_messages').select('*').eq('company_id', company.id);
-          if (msgs) setMessages(msgs.map(mapMessageFromDB));
+          const { data: msgs, error: errMsgs } = await supabase.from('chat_messages').select('*').eq('company_id', company.id);
+          if (msgs && msgs.length > 0) setMessages(msgs.map(mapMessageFromDB));
+          else setMessages(MOCK_CHAT_MESSAGES.filter(m => m.companyId === company.id));
         }
       } catch (error) {
-        console.error(error);
+        console.error("Supabase Error, using Mocks:", error);
+        setCompanies(MOCK_COMPANIES);
+        if (company) {
+          setEmployees(MOCK_EMPLOYEES.filter(e => e.companyId === company.id));
+          setJournalEntries(MOCK_JOURNAL_ENTRIES.filter(e => e.companyId === company.id));
+          setMessages(MOCK_CHAT_MESSAGES.filter(m => m.companyId === company.id));
+        }
       } finally {
         setIsLoading(false);
       }

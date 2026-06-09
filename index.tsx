@@ -1,6 +1,9 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import './public/animations.css';
+import './public/entrada-animacao.css';
+import './public/melhorias.css';
 
 class ErrorBoundary extends React.Component<{ children: React.ReactNode }, any> {
   // @ts-ignore
