@@ -52,6 +52,8 @@ const Login: React.FC<LoginProps> = ({ onLogin, users }) => {
   const [cpf, setCpf] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
 
   const handleLogin = () => {
     const user = users?.find(u => u.cpf === cpf && u.password === password);
@@ -63,34 +65,92 @@ const Login: React.FC<LoginProps> = ({ onLogin, users }) => {
     }
   };
 
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') handleLogin();
+  };
+
   return (
     <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
       <div className="bg-white dark:bg-slate-800 p-8 rounded-lg shadow-2xl w-full max-w-md animate-fadeIn border-t-4 border-gold">
         <div className="text-center mb-8">
           <div className="flex justify-center mb-4">
-            <Scale size={48} className="text-gold" />
+            <Scale size={44} className="text-gold" />
           </div>
           <h1 className="text-3xl font-serif font-bold text-slate-800 dark:text-white mb-1">MJ CONT</h1>
           <p className="text-gray-500 text-sm tracking-widest uppercase">Assessoria Contábil</p>
         </div>
 
-        <div className="space-y-6">
+        <div className="space-y-5">
           <div className="space-y-4">
-            <Input label="CPF / Usuário" value={cpf} onChange={e => setCpf(e.target.value)} />
-            <Input label="Senha" type="password" value={password} onChange={e => setPassword(e.target.value)} />
+            <div className="flex flex-col gap-1">
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">CPF / Usuário</label>
+              <div className="flex items-center bg-white dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-lg px-3 py-2.5 gap-2 focus-within:border-yellow-400 focus-within:ring-2 focus-within:ring-yellow-400/20 transition-all">
+                <Lock size={16} className="text-gray-400 flex-shrink-0" />
+                <input
+                  type="text"
+                  value={cpf}
+                  onChange={e => setCpf(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  placeholder="Digite seu CPF ou usuário"
+                  className="flex-1 bg-transparent border-none outline-none text-sm text-gray-900 dark:text-white placeholder-gray-400"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Senha</label>
+              <div className="flex items-center bg-white dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-lg px-3 py-2.5 gap-2 focus-within:border-yellow-400 focus-within:ring-2 focus-within:ring-yellow-400/20 transition-all">
+                <KeyRound size={16} className="text-gray-400 flex-shrink-0" />
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  placeholder="••••••••"
+                  className="flex-1 bg-transparent border-none outline-none text-sm text-gray-900 dark:text-white placeholder-gray-400"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(v => !v)}
+                  className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors flex-shrink-0"
+                  tabIndex={-1}
+                >
+                  {showPassword ? (
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                  ) : (
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between">
+            <label className="flex items-center gap-2 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={e => setRememberMe(e.target.checked)}
+                className="w-4 h-4 rounded accent-yellow-400 cursor-pointer"
+              />
+              <span className="text-sm text-gray-600 dark:text-gray-400">Lembrar-me</span>
+            </label>
+            <span className="text-sm text-yellow-500 cursor-pointer hover:text-yellow-400 transition-colors">
+              Esqueceu a senha?
+            </span>
           </div>
 
           {error && (
-            <div className="bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 p-3 rounded text-sm flex items-center gap-2 animate-shake">
+            <div className="bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 p-3 rounded-lg text-sm flex items-center gap-2">
               <AlertCircle size={16} /> {error}
             </div>
           )}
 
-          <button 
+          <button
             onClick={handleLogin}
             className="w-full bg-gold hover:bg-yellow-500 text-slate-900 font-bold py-3 rounded-lg transition-all transform active:scale-95 shadow-lg flex items-center justify-center gap-2"
           >
-            <KeyRound size={20} /> Acessar
+            <KeyRound size={18} /> Acessar
           </button>
         </div>
       </div>

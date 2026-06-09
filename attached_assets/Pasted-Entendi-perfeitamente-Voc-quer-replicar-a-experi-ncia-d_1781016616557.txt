@@ -1,0 +1,923 @@
+Entendi perfeitamente. Você quer replicar a **experiência de introdução do vídeo** no seu sistema MJ CONT:
+
+1. **Tela de abertura** com o logo MJ CONT centralizado
+2. **Animação de transição** — o logo expande/abre para revelar o painel
+3. **Tela de login** aparece dentro do painel
+4. **Após login**, o dashboard se revela com a mesma fluidez
+
+Vou mapear frame a frame do vídeo e criar o prompt personalizado para o MJ CONT.
+
+---
+
+# 🎯 PROMPT TÉCNICO — Animação de Intro e Transição de Login (MJ CONT)
+
+## 1. ANÁLISE FRAME A FRAME DO VÍDEO DE REFERÊNCIA
+
+| Tempo | Evento Visual | Descrição Técnica |
+|-------|-------------|-------------------|
+| `00:00.000` | **Tela preta** | Estado inicial, sistema carregando |
+| `00:00.500` | **Logo centralizado** | Logo "YC" aparece no centro da tela, fundo escuro |
+| `00:01.000` | **Painel se abre** | O logo expande horizontalmente, revelando um painel branco/claro por trás |
+| `00:01.500` | **Painel dividido** | Esquerda: área azul com branding / Direita: formulário de login |
+| `00:01.800` | **Formulário visível** | Campos de email, senha, botão "Masuk" (Entrar) |
+| `00:02.000` | **Clique no login** | Usuário interage, transição inicia |
+| `00:02.500` | **Painel desliza para esquerda** | O painel de login desliza para fora da tela (esquerda) |
+| `00:03.000` | **Dashboard revelado** | O conteúdo principal aparece por trás, vindo da direita |
+| `00:03.500` | **Sidebar + Conteúdo** | Layout completo: sidebar esquerda + área de conteúdo |
+| `00:04.000+` | **Conteúdo animado** | Cards, gráficos e dados aparecem com stagger animation |
+
+---
+
+## 2. MAPEAMENTO PARA O MJ CONT
+
+### Elementos do vídeo → Elementos do MJ CONT
+
+| Elemento Referência | Elemento MJ CONT |
+|---------------------|------------------|
+| Logo "YC" | **Logo MJ CONT** (símbolo + "MJ CONT ASSESSORIA CONTÁBIL") |
+| Painel dividido (azul/branco) | **Painel dividido** (dourado/cinza escuro `#262626` / cinza claro) |
+| "Selamat Datang Kembali" | **"Bem-vindo de volta"** |
+| Email / Password | **E-mail / Senha** |
+| "Ingat saya" | **"Lembrar-me"** |
+| "Masuk" (Entrar) | **"Entrar"** |
+| "Daftar sekarang" | **"Criar conta"** |
+| Sidebar menu (Overview, Properties, etc.) | **Sidebar MJ CONT** (Fiscal, Pessoal, Financeiro, etc.) |
+| Dashboard de propriedades | **Dashboard do MJ CONT** (resumo contábil/fiscal) |
+| "Good morning, Yann" | **"Bom dia, [Nome do Usuário]"** |
+| Cards de propriedades | **Cards de empresas/clientes** |
+| Gráfico de Revenue | **Gráficos de faturamento/impostos** |
+| Tasks | **Tarefas/Obrigações pendentes** |
+
+---
+
+## 3. FLUXO DE ANIMAÇÃO COMPLETO (MJ CONT)
+
+### FASE 1: TELA DE ABERTURA (0s → 1.5s)
+
+```
+┌─────────────────────────────────────────┐
+│                                         │
+│                                         │
+│           [LOGO MJ CONT]                │
+│              (centralizado)             │
+│                                         │
+│                                         │
+└─────────────────────────────────────────┘
+         Fundo: #0a0a0a (preto puro)
+```
+
+**Especificação técnica:**
+- Fundo: `#0a0a0a` (preto puro, não cinza)
+- Logo MJ CONT centralizado, escala 1.0, opacity 0 → 1 (fade in 300ms)
+- Logo com leve glow sutil dourado (`box-shadow: 0 0 40px rgba(251, 191, 36, 0.15)`)
+- Duração: 800ms
+
+---
+
+### FASE 2: EXPANSÃO DO LOGO / ABERTURA DO PAINEL (1.5s → 2.5s)
+
+```
+┌─────────────────────────────────────────┐
+│  ┌─────────────────────────────────┐    │
+│  │                                 │    │
+│  │      [LOGO EXPANDINDO]  →→→    │    │
+│  │                                 │    │
+│  └─────────────────────────────────┘    │
+└─────────────────────────────────────────┘
+              ↓
+┌─────────────────────────────────────────┐
+│┌──────────────┬────────────────────────┐│
+││              │                        ││
+││   [LOGO]     │    [PAINEL LOGIN]      ││
+││   + BRANDING │    (revelando)         ││
+││              │                        ││
+│└──────────────┴────────────────────────┘│
+└─────────────────────────────────────────┘
+```
+
+**Especificação técnica:**
+- O logo expande horizontalmente (scaleX: 1 → 15, scaleY: 1 → 0.1)
+- OU: O logo "se parte" no meio, abrindo como cortinas para os lados
+- Por trás, o painel de login se revela com `clip-path` ou `transform: scale()`
+- Easing: `cubic-bezier(0.4, 0, 0.2, 1)` (ease-out)
+- Duração: 600ms
+
+---
+
+### FASE 3: PAINEL DE LOGIN REVELADO (2.5s → 3.5s)
+
+```
+┌─────────────────────────────────────────┐
+│┌─────────────────┬─────────────────────┐│
+││                 │                     ││
+││   MJ CONT       │   Bem-vindo de      ││
+││   ASSESSORIA    │   volta 👋           ││
+││   CONTÁBIL      │                     ││
+││                 │   ┌─────────────┐   ││
+││   [Logo grande] │   │  E-mail     │   ││
+││                 │   └─────────────┘   ││
+││   Modern Design │   ┌─────────────┐   ││
+││   Responsive    │   │  Senha      │   ││
+││   Secure Access │   └─────────────┘   ││
+││                 │   ☑ Lembrar-me      ││
+││                 │                     ││
+││                 │   ┌─────────────┐   ││
+││                 │   │   ENTRAR    │   ││
+││                 │   └─────────────┘   ││
+││                 │                     ││
+││                 │   ─── ou ───        ││
+││                 │   [Entrar com Google]││
+││                 │                     ││
+││                 │   Novo aqui?        ││
+││                 │   Criar conta       ││
+││                 │                     ││
+│└─────────────────┴─────────────────────┘│
+└─────────────────────────────────────────┘
+```
+
+**Layout exato:**
+- **Painel esquerdo (40% width)**: 
+  - Fundo: gradiente dourado escuro → `#1a1a1a` 
+  - Logo MJ CONT grande
+  - Tagline: "Assessoria Contábil Digital"
+  - 3 ícones com labels: "Gestão Fiscal", "Contabilidade", "Segurança"
+  
+- **Painel direito (60% width)**:
+  - Fundo: `#f5f5f5` (cinza muito claro, quase branco)
+  - Título: "Bem-vindo de volta 👋"
+  - Subtítulo: "Insira suas credenciais para acessar o sistema"
+  - Input E-mail: ícone envelope + placeholder
+  - Input Senha: ícone cadeado + ícone olho (toggle visibility)
+  - Checkbox "Lembrar-me" + link "Esqueceu a senha?"
+  - Botão "Entrar": fundo `#fbbf24` (amarelo MJ), texto `#0a0a0a`, border-radius 8px
+  - Divisor "ou" com linhas
+  - Botão "Entrar com Google": borda `#d4d4d4`, ícone Google
+  - Rodapé: "Novo aqui?" + link "Criar conta" (cor `#fbbf24`)
+
+---
+
+### FASE 4: TRANSIÇÃO LOGIN → DASHBOARD (3.5s → 4.5s)
+
+**Animação de transição (ao clicar em "Entrar" com credenciais válidas):**
+
+```
+ANTES (Painel Login):
+┌─────────────────────────────────────────┐
+│┌─────────────────┬─────────────────────┐│
+││   BRANDING      │      LOGIN          ││
+││   (esquerda)    │      (direita)      ││
+│└─────────────────┴─────────────────────┘│
+└─────────────────────────────────────────┘
+              ↓ CLICAR ENTRAR
+              
+DURANTE (Transição):
+┌─────────────────────────────────────────┐
+│┌─────────────────┐                      │
+││   BRANDING      │  ←←←  deslizando    │
+││   (saindo)      │       para fora     │
+│└─────────────────┘                      │
+│                      ┌─────────────────┐│
+│                      │   DASHBOARD     ││
+│                      │   (entrando)    ││
+│                      │   →→→           ││
+│                      └─────────────────┘│
+└─────────────────────────────────────────┘
+
+DEPOIS (Dashboard completo):
+┌─────────────────────────────────────────┐
+│┌────┐                                    │
+││ MJ │  "Bom dia, Misael 👋"              │
+││    │  "Aqui está o resumo do dia"       │
+│├────┤                                    │
+││Fisc│  ┌─────────┐ ┌─────────┐ ┌──────┐ │
+││Pess│  │ Card 1  │ │ Card 2  │ │Card 3│ │
+││Fina│  │         │ │         │ │      │ │
+││Cont│  └─────────┘ └─────────┘ └──────┘ │
+││Patr│                                    │
+││Obrig│ ┌──────────────────────────────┐ │
+││Comun│ │    GRÁFICO / RELATÓRIO       │ │
+││Supor│ └──────────────────────────────┘ │
+││Confi│                                    │
+│└────┘                                    │
+└─────────────────────────────────────────┘
+```
+
+**Especificação técnica da transição:**
+1. Painel de login desliza para **esquerda** (`transform: translateX(-100%)`)
+2. Dashboard desliza da **direita** (`transform: translateX(100%) → translateX(0)`)
+3. Easing: `cubic-bezier(0.4, 0, 0.2, 1)`
+4. Duração: 500ms
+5. **Stagger nos elementos do dashboard** (aparecem em sequência):
+   - Header: delay 0ms
+   - Cards: delay 100ms cada (stagger 100ms)
+   - Gráficos: delay 300ms
+   - Sidebar itens: delay 50ms cada (stagger 50ms)
+
+---
+
+### FASE 5: DASHBOARD CARREGADO (4.5s+)
+
+```
+┌────────────────────────────────────────────────────────────┐
+│  MJ CONT                                    🔔  ⚙️  👤   │
+│  ASSESSORIA CONTÁBIL                                       │
+├──────────┬─────────────────────────────────────────────────┤
+│          │  Bom dia, Misael! 👋                            │
+│  [Logo]  │  Terça-feira, 9 de junho de 2026                │
+│          │                                                 │
+│  Fiscal  │  ┌──────────────┐  ┌──────────────┐  ┌──────┐ │
+│  ▼       │  │ Empresa Ativa │  │ Obrigações   │  │Alerta│ │
+│  Pessoal │  │ Tech Solutions│  │ 5 pendentes  │  │  2   │ │
+│  (DP)    │  │ Consultoria   │  │              │  │      │ │
+│          │  │ LTDA          │  │              │  │      │ │
+│  Gestão  │  └──────────────┘  └──────────────┘  └──────┘ │
+│  Finance │                                                 │
+│          │  ┌───────────────────────────────────────────┐  │
+│  Contab  │  │  QUADRO DE FUNCIONÁRIOS                   │  │
+│  ilidade │  │  ┌─────────┐                              │  │
+│          │  │  │João Silva│  Desenvolvedor Junior       │  │
+│  Patrim  │  │  │    J    │  Admissão: 14/01/2023       │  │
+│          │  │  │         │  Salário: R$ 3.000,00        │  │
+│  Obriga  │  │  └─────────┘                              │  │
+│  ções    │  │                                           │  │
+│          │  │  [+ Novo Funcionário]                     │  │
+│  Comuni  │  └───────────────────────────────────────────┘  │
+│  cação   │                                                 │
+│          │  ┌───────────────────────────────────────────┐  │
+│  Honorá  │  │  GRÁFICO DE RECEITAS X DESPESAS          │  │
+│  rios    │  │  [Gráfico de barras animado]              │  │
+│          │  └───────────────────────────────────────────┘  │
+│  Suporte │                                                 │
+│  & Chat  │  ┌─────────────────┐  ┌─────────────────────┐  │
+│          │  │ Tarefas Pendentes│  │ Próximas Obrigações │  │
+│  Config  │  │ ☑ DARF Junho    │  │ • DCTFWeb - 15/06   │  │
+│          │  │ ☑ Folha Pagto   │  │ • EFD-Reinf - 20/06 │  │
+│          │  │ ☐ Balancete     │  │ • SPED Fiscal - 25/06│ │
+│          │  └─────────────────┘  └─────────────────────┘  │
+│          │                                                 │
+└──────────┴─────────────────────────────────────────────────┘
+```
+
+---
+
+## 4. ESPECIFICAÇÃO TÉCNICA COMPLETA
+
+### 4.1 Estrutura de Componentes
+
+```jsx
+// App.jsx / App.tsx
+function App() {
+  const [appState, setAppState] = useState('splash'); // splash | login | transitioning | dashboard
+  
+  return (
+    <div className="app-container">
+      <AnimatePresence mode="wait">
+        {appState === 'splash' && <SplashScreen key="splash" onComplete={() => setAppState('login')} />}
+        {appState === 'login' && <LoginPanel key="login" onLogin={() => setAppState('transitioning')} />}
+        {appState === 'transitioning' && <TransitionAnimation key="transition" onComplete={() => setAppState('dashboard')} />}
+        {appState === 'dashboard' && <Dashboard key="dashboard" />}
+      </AnimatePresence>
+    </div>
+  );
+}
+```
+
+### 4.2 Componente: SplashScreen
+
+```jsx
+// SplashScreen.jsx
+function SplashScreen({ onComplete }) {
+  useEffect(() => {
+    const timer = setTimeout(onComplete, 1500); // 1.5s na tela de splash
+    return () => clearTimeout(timer);
+  }, []);
+
+  return (
+    <motion.div 
+      className="splash-screen"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ 
+        opacity: 0,
+        scale: [1, 1.2, 0], // Expande e some
+        transition: { duration: 0.6, ease: [0.4, 0, 0.2, 1] }
+      }}
+      style={{
+        position: 'fixed',
+        inset: 0,
+        background: '#0a0a0a',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        zIndex: 9999
+      }}
+    >
+      <motion.div
+        initial={{ scale: 0.8, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ duration: 0.5, ease: 'easeOut' }}
+      >
+        <img 
+          src="/logo-mj-cont.svg" 
+          alt="MJ CONT"
+          style={{
+            width: 120,
+            height: 'auto',
+            filter: 'drop-shadow(0 0 40px rgba(251, 191, 36, 0.15))'
+          }}
+        />
+        <motion.p
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3, duration: 0.4 }}
+          style={{
+            color: '#fbbf24',
+            textAlign: 'center',
+            marginTop: 16,
+            fontSize: 14,
+            letterSpacing: 4,
+            textTransform: 'uppercase'
+          }}
+        >
+          ASSESSORIA CONTÁBIL
+        </motion.p>
+      </motion.div>
+    </motion.div>
+  );
+}
+```
+
+### 4.3 Componente: LoginPanel
+
+```jsx
+// LoginPanel.jsx
+function LoginPanel({ onLogin }) {
+  return (
+    <motion.div
+      className="login-panel"
+      initial={{ opacity: 0, scale: 0.9 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ x: '-100%', opacity: 0 }}
+      transition={{ duration: 0.6, ease: [0.4, 0, 0.2, 1] }}
+      style={{
+        position: 'fixed',
+        inset: 0,
+        display: 'flex',
+        zIndex: 100
+      }}
+    >
+      {/* Painel Esquerdo - Branding */}
+      <motion.div 
+        className="login-branding"
+        initial={{ x: -50, opacity: 0 }}
+        animate={{ x: 0, opacity: 1 }}
+        transition={{ delay: 0.2, duration: 0.5 }}
+        style={{
+          width: '40%',
+          background: 'linear-gradient(135deg, #1a1a1a 0%, #262626 100%)',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'center',
+          alignItems: 'center',
+          padding: 48,
+          position: 'relative',
+          overflow: 'hidden'
+        }}
+      >
+        {/* Glow dourado sutil no fundo */}
+        <div style={{
+          position: 'absolute',
+          width: 300,
+          height: 300,
+          borderRadius: '50%',
+          background: 'radial-gradient(circle, rgba(251,191,36,0.08) 0%, transparent 70%)',
+          top: '50%',
+          left: '50%',
+          transform: 'translate(-50%, -50%)'
+        }} />
+        
+        <img src="/logo-mj-cont-white.svg" alt="MJ CONT" style={{ width: 80, marginBottom: 24 }} />
+        <h2 style={{ color: '#ffffff', fontSize: 24, marginBottom: 8 }}>MJ CONT</h2>
+        <p style={{ color: '#a3a3a3', fontSize: 14, marginBottom: 48 }}>ASSESSORIA CONTÁBIL DIGITAL</p>
+        
+        {/* Features */}
+        <div style={{ display: 'flex', gap: 32, marginTop: 'auto' }}>
+          <FeatureIcon icon="💼" label="Gestão Fiscal" />
+          <FeatureIcon icon="📊" label="Contabilidade" />
+          <FeatureIcon icon="🔒" label="Segurança" />
+        </div>
+      </motion.div>
+
+      {/* Painel Direito - Formulário */}
+      <motion.div 
+        className="login-form-panel"
+        initial={{ x: 50, opacity: 0 }}
+        animate={{ x: 0, opacity: 1 }}
+        transition={{ delay: 0.3, duration: 0.5 }}
+        style={{
+          width: '60%',
+          background: '#f5f5f5',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'center',
+          alignItems: 'center',
+          padding: 48
+        }}
+      >
+        <div style={{ maxWidth: 400, width: '100%' }}>
+          <h1 style={{ color: '#171717', fontSize: 28, marginBottom: 8 }}>
+            Bem-vindo de volta 👋
+          </h1>
+          <p style={{ color: '#737373', fontSize: 14, marginBottom: 32 }}>
+            Insira suas credenciais para acessar o sistema
+          </p>
+
+          {/* Input E-mail */}
+          <div style={{ marginBottom: 16 }}>
+            <label style={{ color: '#404040', fontSize: 13, fontWeight: 500, display: 'block', marginBottom: 6 }}>
+              E-mail
+            </label>
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              background: '#ffffff',
+              border: '1px solid #d4d4d4',
+              borderRadius: 8,
+              padding: '12px 16px'
+            }}>
+              <span style={{ color: '#a3a3a3', marginRight: 12 }}>✉️</span>
+              <input 
+                type="email" 
+                placeholder="seu@email.com"
+                style={{
+                  border: 'none',
+                  outline: 'none',
+                  flex: 1,
+                  fontSize: 14,
+                  color: '#171717',
+                  background: 'transparent'
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Input Senha */}
+          <div style={{ marginBottom: 16 }}>
+            <label style={{ color: '#404040', fontSize: 13, fontWeight: 500, display: 'block', marginBottom: 6 }}>
+              Senha
+            </label>
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              background: '#ffffff',
+              border: '1px solid #d4d4d4',
+              borderRadius: 8,
+              padding: '12px 16px'
+            }}>
+              <span style={{ color: '#a3a3a3', marginRight: 12 }}>🔒</span>
+              <input 
+                type="password" 
+                placeholder="••••••••"
+                style={{
+                  border: 'none',
+                  outline: 'none',
+                  flex: 1,
+                  fontSize: 14,
+                  color: '#171717',
+                  background: 'transparent'
+                }}
+              />
+              <button style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#a3a3a3' }}>
+                👁️
+              </button>
+            </div>
+          </div>
+
+          {/* Lembrar-me + Esqueci senha */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#525252', fontSize: 13, cursor: 'pointer' }}>
+              <input type="checkbox" style={{ accentColor: '#fbbf24' }} />
+              Lembrar-me
+            </label>
+            <a href="#" style={{ color: '#fbbf24', fontSize: 13, textDecoration: 'none' }}>
+              Esqueceu a senha?
+            </a>
+          </div>
+
+          {/* Botão Entrar */}
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+            onClick={onLogin}
+            style={{
+              width: '100%',
+              padding: '14px',
+              background: '#fbbf24',
+              color: '#0a0a0a',
+              border: 'none',
+              borderRadius: 8,
+              fontSize: 15,
+              fontWeight: 600,
+              cursor: 'pointer',
+              marginBottom: 24
+            }}
+          >
+            Entrar
+          </motion.button>
+
+          {/* Divisor */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 24 }}>
+            <div style={{ flex: 1, height: 1, background: '#d4d4d4' }} />
+            <span style={{ color: '#a3a3a3', fontSize: 13 }}>ou</span>
+            <div style={{ flex: 1, height: 1, background: '#d4d4d4' }} />
+          </div>
+
+          {/* Google Login */}
+          <button style={{
+            width: '100%',
+            padding: '12px',
+            background: '#ffffff',
+            border: '1px solid #d4d4d4',
+            borderRadius: 8,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 12,
+            cursor: 'pointer',
+            fontSize: 14,
+            color: '#404040'
+          }}>
+            <img src="/google-icon.svg" alt="Google" style={{ width: 20 }} />
+            Entrar com Google
+          </button>
+
+          {/* Criar conta */}
+          <p style={{ textAlign: 'center', marginTop: 24, color: '#737373', fontSize: 13 }}>
+            Novo aqui?{' '}
+            <a href="#" style={{ color: '#fbbf24', textDecoration: 'none', fontWeight: 500 }}>
+              Criar conta
+            </a>
+          </p>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
+```
+
+### 4.4 Componente: TransitionAnimation
+
+```jsx
+// TransitionAnimation.jsx
+function TransitionAnimation({ onComplete }) {
+  useEffect(() => {
+    const timer = setTimeout(onComplete, 800); // 800ms de transição
+    return () => clearTimeout(timer);
+  }, []);
+
+  return (
+    <motion.div
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 200,
+        pointerEvents: 'none'
+      }}
+    >
+      {/* Painel de login saindo para esquerda */}
+      <motion.div
+        initial={{ x: 0 }}
+        animate={{ x: '-100%' }}
+        transition={{ duration: 0.5, ease: [0.4, 0, 0.2, 1] }}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          background: '#f5f5f5',
+          display: 'flex'
+        }}
+      >
+        <div style={{ width: '40%', background: '#1a1a1a' }} />
+        <div style={{ width: '60%', background: '#f5f5f5' }} />
+      </motion.div>
+
+      {/* Dashboard entrando da direita */}
+      <motion.div
+        initial={{ x: '100%' }}
+        animate={{ x: 0 }}
+        transition={{ duration: 0.5, ease: [0.4, 0, 0.2, 1], delay: 0.1 }}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          background: '#262626' // Fundo cinza escuro do MJ CONT
+        }}
+      />
+    </motion.div>
+  );
+}
+```
+
+### 4.5 Componente: Dashboard (com Stagger Animation)
+
+```jsx
+// Dashboard.jsx
+function Dashboard() {
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.08, // 80ms entre cada elemento
+        delayChildren: 0.1
+      }
+    }
+  };
+
+  const itemVariants = {
+    hidden: { y: 20, opacity: 0 },
+    visible: {
+      y: 0,
+      opacity: 1,
+      transition: { duration: 0.4, ease: [0.4, 0, 0.2, 1] }
+    }
+  };
+
+  return (
+    <motion.div
+      className="dashboard"
+      variants={containerVariants}
+      initial="hidden"
+      animate="visible"
+      style={{
+        minHeight: '100vh',
+        background: '#262626', // Cinza escuro MJ CONT
+        display: 'flex'
+      }}
+    >
+      {/* Sidebar */}
+      <motion.aside 
+        variants={itemVariants}
+        style={{
+          width: 260,
+          background: '#1a1a1a', // Mais escuro que o fundo
+          padding: '24px 16px',
+          display: 'flex',
+          flexDirection: 'column'
+        }}
+      >
+        <motion.div variants={itemVariants} style={{ marginBottom: 32 }}>
+          <img src="/logo-mj-cont.svg" alt="MJ" style={{ width: 40 }} />
+          <span style={{ color: '#fbbf24', fontSize: 16, fontWeight: 700, marginLeft: 12 }}>
+            MJ CONT
+          </span>
+        </motion.div>
+
+        {['Fiscal & Tributário', 'Controle de Débitos', 'Pessoal (DP)', 'Gestão Financeira', 'Contabilidade', 'Patrimônio', 'Planejamento Tributário', 'Obrigações', 'Comunicação', 'Honorários & Escritório', 'Suporte & Chat', 'Configurações'].map((item, i) => (
+          <motion.div 
+            key={item}
+            variants={itemVariants}
+            style={{
+              padding: '10px 16px',
+              borderRadius: 8,
+              color: item === 'Pessoal (DP)' ? '#fbbf24' : '#a3a3a3',
+              background: item === 'Pessoal (DP)' ? 'rgba(251, 191, 36, 0.1)' : 'transparent',
+              fontSize: 14,
+              cursor: 'pointer',
+              marginBottom: 4
+            }}
+          >
+            {item}
+          </motion.div>
+        ))}
+
+        <motion.div variants={itemVariants} style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ width: 36, height: 36, borderRadius: '50%', background: '#fbbf24', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#0a0a0a', fontWeight: 700 }}>
+            M
+          </div>
+          <div>
+            <p style={{ color: '#ffffff', fontSize: 13, fontWeight: 500 }}>Misael</p>
+            <p style={{ color: '#737373', fontSize: 11 }}>ADMIN</p>
+          </div>
+        </motion.div>
+      </motion.aside>
+
+      {/* Conteúdo Principal */}
+      <motion.main 
+        style={{ flex: 1, padding: 32 }}
+      >
+        {/* Header */}
+        <motion.div variants={itemVariants} style={{ marginBottom: 32 }}>
+          <h1 style={{ color: '#ffffff', fontSize: 24, marginBottom: 4 }}>
+            Bom dia, Misael! 👋
+          </h1>
+          <p style={{ color: '#a3a3a3', fontSize: 14 }}>
+            Terça-feira, 9 de junho de 2026
+          </p>
+        </motion.div>
+
+        {/* Cards */}
+        <motion.div variants={itemVariants} style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 24, marginBottom: 32 }}>
+          <DashboardCard 
+            title="Empresa Ativa" 
+            value="Tech Solutions Consultoria LTDA"
+            icon="🏢"
+          />
+          <DashboardCard 
+            title="Obrigações Pendentes" 
+            value="5"
+            subtitle="2 urgentes"
+            icon="📋"
+          />
+          <DashboardCard 
+            title="Alertas" 
+            value="2"
+            subtitle="Revisar hoje"
+            icon="🔔"
+          />
+        </motion.div>
+
+        {/* Quadro de Funcionários */}
+        <motion.div variants={itemVariants} style={{ background: '#1a1a1a', borderRadius: 12, padding: 24, marginBottom: 24 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+            <h2 style={{ color: '#ffffff', fontSize: 18 }}>Quadro de Funcionários</h2>
+            <button style={{ background: '#fbbf24', color: '#0a0a0a', border: 'none', padding: '8px 16px', borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+              + Novo Funcionário
+            </button>
+          </div>
+          
+          <motion.div variants={itemVariants} style={{ background: '#262626', borderRadius: 8, padding: 16, display: 'flex', alignItems: 'center', gap: 16 }}>
+            <div style={{ width: 48, height: 48, borderRadius: '50%', background: '#404040', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ffffff', fontSize: 20, fontWeight: 700 }}>
+              J
+            </div>
+            <div style={{ flex: 1 }}>
+              <p style={{ color: '#ffffff', fontSize: 15, fontWeight: 500 }}>João da Silva</p>
+              <p style={{ color: '#737373', fontSize: 12 }}>Desenvolvedor Junior</p>
+            </div>
+            <div style={{ textAlign: 'right' }}>
+              <p style={{ color: '#a3a3a3', fontSize: 12 }}>Admissão: 14/01/2023</p>
+              <p style={{ color: '#fbbf24', fontSize: 14, fontWeight: 600 }}>R$ 3.000,00</p>
+            </div>
+          </motion.div>
+        </motion.div>
+
+        {/* Gráfico */}
+        <motion.div variants={itemVariants} style={{ background: '#1a1a1a', borderRadius: 12, padding: 24 }}>
+          <h2 style={{ color: '#ffffff', fontSize: 18, marginBottom: 16 }}>Receitas vs Despesas</h2>
+          {/* Componente de gráfico aqui */}
+          <div style={{ height: 200, background: '#262626', borderRadius: 8 }} />
+        </motion.div>
+      </motion.main>
+    </motion.div>
+  );
+}
+
+// Sub-componente: DashboardCard
+function DashboardCard({ title, value, subtitle, icon }) {
+  return (
+    <motion.div 
+      whileHover={{ y: -4, transition: { duration: 0.2 } }}
+      style={{
+        background: '#1a1a1a',
+        borderRadius: 12,
+        padding: 24,
+        border: '1px solid #333333'
+      }}
+    >
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>
+        <span style={{ color: '#a3a3a3', fontSize: 13 }}>{title}</span>
+        <span style={{ fontSize: 20 }}>{icon}</span>
+      </div>
+      <p style={{ color: '#ffffff', fontSize: 20, fontWeight: 700, marginBottom: 4 }}>{value}</p>
+      {subtitle && <p style={{ color: '#737373', fontSize: 12 }}>{subtitle}</p>}
+    </motion.div>
+  );
+}
+```
+
+---
+
+## 5. ANIMAÇÕES CSS ADICIONAIS
+
+```css
+/* styles/animations.css */
+
+/* Easing personalizado do MJ CONT */
+:root {
+  --ease-mj: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-mj-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Glow dourado pulsante no logo */
+@keyframes logo-glow {
+  0%, 100% { filter: drop-shadow(0 0 20px rgba(251, 191, 36, 0.1)); }
+  50% { filter: drop-shadow(0 0 40px rgba(251, 191, 36, 0.2)); }
+}
+
+.splash-logo {
+  animation: logo-glow 2s ease-in-out infinite;
+}
+
+/* Shimmer effect nos cards durante loading */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.card-loading {
+  background: linear-gradient(90deg, #1a1a1a 25%, #262626 50%, #1a1a1a 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+/* Hover suave nos itens da sidebar */
+.sidebar-item {
+  transition: all 0.2s var(--ease-mj);
+}
+
+.sidebar-item:hover {
+  background: rgba(251, 191, 36, 0.05);
+  color: #fbbf24;
+}
+
+/* Focus ring dourado nos inputs */
+input:focus {
+  outline: none;
+  border-color: #fbbf24 !important;
+  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.15);
+}
+```
+
+---
+
+## 6. REGRAS CRÍTICAS — NÃO QUEBRAR O SISTEMA
+
+### ❌ PROIBIDO:
+1. **Não alterar rotas existentes** — manter `/login`, `/dashboard`, etc.
+2. **Não modificar lógica de autenticação** — apenas a apresentação visual
+3. **Não remover componentes funcionais** — adicionar animações como wrapper
+4. **Não alterar API calls** — manter todos os endpoints intactos
+5. **Não mudar estrutura de dados** — props, state, context permanecem iguais
+6. **Não alterar permissões/roles** — admin, user, etc. inalterados
+
+### ✅ PERMITIDO:
+1. Adicionar novos componentes de animação (`SplashScreen`, `TransitionAnimation`)
+2. Modificar CSS/estilos visuais
+3. Adicionar biblioteca de animação (Framer Motion, GSAP, etc.)
+4. Criar novas variáveis CSS para cores/tons
+5. Adicionar delay artificial na transição (max 2s total)
+
+---
+
+## 7. DEPENDÊNCIAS SUGERIDAS
+
+```bash
+# Framer Motion (React)
+npm install framer-motion
+
+# OU GSAP (mais controle, mais complexo)
+npm install gsap
+
+# Biblioteca de ícones (se não tiver)
+npm install lucide-react
+# ou
+npm install @heroicons/react
+```
+
+---
+
+## 8. CHECKLIST DE IMPLEMENTAÇÃO
+
+- [ ] **Tela de splash** com logo MJ CONT centralizado, glow dourado sutil
+- [ ] **Animação de expansão** do logo abrindo o painel (0.6s)
+- [ ] **Painel dividido** — esquerda branding (40%) / direita login (60%)
+- [ ] **Formulário de login** com inputs estilizados, ícones, checkbox
+- [ ] **Botão "Entrar"** amarelo `#fbbf24`, com hover scale
+- [ ] **Login com Google** — botão secundário
+- [ ] **Link "Criar conta"** em dourado
+- [ ] **Transição login → dashboard** — painel desliza para esquerda, dashboard entra da direita
+- [ ] **Stagger animation** nos elementos do dashboard (sidebar, cards, gráficos)
+- [ ] **Sidebar** com itens do MJ CONT, item ativo destacado em dourado
+- [ ] **Cards** com hover elevado (-4px Y)
+- [ ] **Responsivo** — em mobile, painel de login vira coluna única
+- [ ] **Fallback** — se animação falhar, mostrar tela estática imediatamente
+
+---
+
+## 9. RESUMO VISUAL DO FLUXO
+
+```
+[ TELA PRETA ] 
+      ↓ (800ms)
+[ LOGO MJ CONT ] → glow dourado pulsante
+      ↓ (600ms)
+[ EXPANSÃO ] → logo abre como cortinas
+      ↓
+[ PAINEL LOGIN ] → 40% branding / 60% formulário
+      ↓ (usuário clica "Entrar")
+[ TRANSITION ] → painel desliza ←←← / dashboard →→→
+      ↓ (500ms)
+[ DASHBOARD ] → stagger nos elementos (80ms cada)
+```
+
+---
+
+Prompt pronto para implementação. Se precisar do código em uma stack específica (Next.js, Vue, Angular, etc.) ou com GSAP ao invés de Framer Motion, me avise.
