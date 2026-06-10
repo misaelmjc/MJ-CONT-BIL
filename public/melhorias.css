@@ -56,7 +56,7 @@ aside.w-64 button[aria-expanded="true"] + div[id^="submenu-"] {
 .mj-sidebar-tooltip {
   position: fixed;
   left: 5.5rem;
-  background: #1E293B;
+  background: #141414;
   color: #F8FAFC;
   padding: 6px 10px;
   border-radius: 4px;
@@ -206,7 +206,7 @@ main .bg-white:not(header), main .dark\:bg-slate-800:not(header), div[role="dial
   transform: translateY(var(--scroll-parallax, 0px));
 }
 .dark main .bg-white:not(header), .dark main .dark\:bg-slate-800:not(header), .dark div[role="dialog"] .bg-white, .dark div[role="dialog"] .dark\:bg-slate-800 {
-  background: linear-gradient(145deg, rgba(201,168,76,0.05) 0%, transparent 50%), rgba(30, 41, 59, 0.7) !important;
+  background: linear-gradient(145deg, rgba(201,168,76,0.05) 0%, transparent 50%), rgba(20, 20, 20, 0.85) !important;
   backdrop-filter: blur(12px) !important;
   -webkit-backdrop-filter: blur(12px) !important;
   border: 1px solid rgba(255,255,255,0.08) !important;

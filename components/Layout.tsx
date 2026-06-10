@@ -296,7 +296,7 @@ export const Layout: React.FC<LayoutProps> = ({
   };
 
   return (
-    <div className={`flex h-screen bg-gray-50 dark:bg-slate-900 transition-colors duration-200 ${isFocusMode ? 'mj-focus-mode' : ''}`}>
+    <div className={`flex h-screen bg-gray-50 dark:bg-[#0a0a0a] transition-colors duration-200 animate-in fade-in duration-700 ${isFocusMode ? 'mj-focus-mode' : ''}`}>
       {/* Sidebar - Desktop (Hover Expandable) / Mobile (Hidden/Overlay) */}
       {!isFocusMode && (
       <aside 

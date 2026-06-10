@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { User, Company, UserRole, JournalEntry, ChatMessage, Employee, TaxRegime } from './types';
 import { Layout } from './components/Layout';
 import { FiscalModule } from './components/modules/FiscalModule';
@@ -18,7 +19,7 @@ import { Input } from './components/ui/Input';
 import { EmptyState } from './components/ui/EmptyState';
 import { supabase } from './lib/supabase';
 import { MOCK_USERS, MOCK_COMPANIES, MOCK_EMPLOYEES, MOCK_JOURNAL_ENTRIES, MOCK_CHAT_MESSAGES } from './constants';
-import { Lock, AlertCircle, Scale, BookOpen, KeyRound, ArrowLeft, CheckCircle2, Ban, Search, Plus, Building2, X, Pencil, Network } from 'lucide-react';
+import { Lock, AlertCircle, Scale, BookOpen, KeyRound, ArrowLeft, CheckCircle2, Ban, Search, Plus, Building2, X, Pencil, Network, User as UserIcon } from 'lucide-react';
 
 // --- MAPPERS ---
 
@@ -48,52 +49,276 @@ interface LoginProps {
   onRecoverPassword: (cpf: string, mobile: string, newPass: string) => boolean;
 }
 
+const SplashScreen: React.FC<{ onComplete: () => void }> = ({ onComplete }) => {
+  useEffect(() => {
+    const timer = setTimeout(onComplete, 1500);
+    return () => clearTimeout(timer);
+  }, [onComplete]);
+
+  return (
+    <motion.div 
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ 
+        opacity: 0,
+        scale: [1, 1.2, 0],
+        transition: { duration: 0.6, ease: [0.4, 0, 0.2, 1] }
+      }}
+      style={{
+        position: 'fixed',
+        inset: 0,
+        background: '#0a0a0a',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        zIndex: 9999
+      }}
+    >
+      <motion.div
+        initial={{ scale: 0.8, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ duration: 0.5, ease: 'easeOut' }}
+        style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}
+      >
+        <div style={{
+          width: 120,
+          height: 120,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          filter: 'drop-shadow(0 0 40px rgba(251, 191, 36, 0.15))',
+          position: 'relative'
+        }}>
+           <Scale size={80} className="text-gold" style={{ animation: 'logo-glow 2s ease-in-out infinite' }} />
+        </div>
+        <motion.p
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3, duration: 0.4 }}
+          style={{
+            color: '#fbbf24',
+            textAlign: 'center',
+            marginTop: 16,
+            fontSize: 14,
+            letterSpacing: 4,
+            textTransform: 'uppercase',
+            fontWeight: 'bold'
+          }}
+        >
+          ASSESSORIA CONTÁBIL
+        </motion.p>
+      </motion.div>
+    </motion.div>
+  );
+}
+
 const Login: React.FC<LoginProps> = ({ onLogin, users }) => {
+  const [appState, setAppState] = useState<'splash' | 'login' | 'transitioning'>('splash');
   const [cpf, setCpf] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
 
-  const handleLogin = () => {
+  // We add this style dynamically for the splash logo glow
+  useEffect(() => {
+     const style = document.createElement('style');
+     style.innerHTML = `
+        @keyframes logo-glow {
+          0%, 100% { filter: drop-shadow(0 0 20px rgba(251, 191, 36, 0.1)); }
+          50% { filter: drop-shadow(0 0 40px rgba(251, 191, 36, 0.2)); }
+        }
+     `;
+     document.head.appendChild(style);
+     return () => { document.head.removeChild(style); };
+  }, []);
+
+  const handleLoginClick = () => {
     const user = users?.find(u => u.cpf === cpf && u.password === password);
     if (user) {
-      if (user.isBlocked) setError('Acesso bloqueado.');
-      else onLogin(user);
+      if (user.isBlocked) {
+          setError('Acesso bloqueado.');
+      } else {
+          setAppState('transitioning');
+          setTimeout(() => {
+              onLogin(user);
+          }, 800);
+      }
     } else {
       setError('Credenciais inválidas.');
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-slate-800 p-8 rounded-lg shadow-2xl w-full max-w-md animate-fadeIn border-t-4 border-gold">
-        <div className="text-center mb-8">
-          <div className="flex justify-center mb-4">
-            <Scale size={48} className="text-gold" />
-          </div>
-          <h1 className="text-3xl font-serif font-bold text-slate-800 dark:text-white mb-1">MJ CONT</h1>
-          <p className="text-gray-500 text-sm tracking-widest uppercase">Assessoria Contábil</p>
-        </div>
-
-        <div className="space-y-6">
-          <div className="space-y-4">
-            <Input label="CPF / Usuário" value={cpf} onChange={e => setCpf(e.target.value)} />
-            <Input label="Senha" type="password" value={password} onChange={e => setPassword(e.target.value)} />
-          </div>
-
-          {error && (
-            <div className="bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 p-3 rounded text-sm flex items-center gap-2 animate-shake">
-              <AlertCircle size={16} /> {error}
-            </div>
-          )}
-
-          <button 
-            onClick={handleLogin}
-            className="w-full bg-gold hover:bg-yellow-500 text-slate-900 font-bold py-3 rounded-lg transition-all transform active:scale-95 shadow-lg flex items-center justify-center gap-2"
+    <div className="min-h-screen overflow-hidden bg-[#0a0a0a]" style={{ width: '100vw' }}>
+      <AnimatePresence mode="wait">
+        {appState === 'splash' && <SplashScreen key="splash" onComplete={() => setAppState('login')} />}
+        {appState === 'login' && (
+          <motion.div
+            key="login"
+            className="flex flex-col md:flex-row fixed inset-0 z-[100]"
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ x: '-100%', opacity: 0 }}
+            transition={{ duration: 0.6, ease: [0.4, 0, 0.2, 1] }}
           >
-            <KeyRound size={20} /> Acessar
-          </button>
-        </div>
-      </div>
+            {/* Painel Esquerdo - Branding */}
+            <motion.div
+              className="hidden md:flex flex-col justify-center items-center p-12 relative overflow-hidden"
+              initial={{ x: -50, opacity: 0 }}
+              animate={{ x: 0, opacity: 1 }}
+              transition={{ delay: 0.2, duration: 0.5 }}
+              style={{
+                width: '40%',
+                background: 'linear-gradient(135deg, #1a1a1a 0%, #262626 100%)'
+              }}
+            >
+              <div style={{
+                position: 'absolute',
+                width: 300,
+                height: 300,
+                borderRadius: '50%',
+                background: 'radial-gradient(circle, rgba(251,191,36,0.08) 0%, transparent 70%)',
+                top: '50%',
+                left: '50%',
+                transform: 'translate(-50%, -50%)'
+              }} />
+              
+              <div className="flex justify-center items-center w-20 h-20 bg-[#1a1a1a] rounded-full mb-6 border border-[#2a2a2a] shadow-lg">
+                 <Scale size={40} className="text-gold" />
+              </div>
+              <h2 className="text-white text-2xl mb-2 font-serif font-bold">MJ CONT</h2>
+              <p className="text-[#a3a3a3] text-sm mb-12 tracking-widest text-center">ASSESSORIA CONTÁBIL DIGITAL</p>
+              
+              <div className="flex gap-8 mt-auto z-10 relative">
+                <div className="flex flex-col items-center gap-2">
+                    <div className="w-10 h-10 rounded-full bg-[#1f1f1f] flex items-center justify-center border border-[#2a2a2a]">
+                        <BookOpen size={16} className="text-gold" />
+                    </div>
+                    <span className="text-[#737373] text-xs font-medium">Gestão Fiscal</span>
+                </div>
+                <div className="flex flex-col items-center gap-2">
+                    <div className="w-10 h-10 rounded-full bg-[#1f1f1f] flex items-center justify-center border border-[#2a2a2a]">
+                        <Building2 size={16} className="text-gold" />
+                    </div>
+                    <span className="text-[#737373] text-xs font-medium">Contabilidade</span>
+                </div>
+                <div className="flex flex-col items-center gap-2">
+                    <div className="w-10 h-10 rounded-full bg-[#1f1f1f] flex items-center justify-center border border-[#2a2a2a]">
+                        <Lock size={16} className="text-gold" />
+                    </div>
+                    <span className="text-[#737373] text-xs font-medium">Segurança</span>
+                </div>
+              </div>
+            </motion.div>
+
+            {/* Painel Direito - Formulário */}
+            <motion.div
+              className="flex flex-col justify-center items-center p-8 md:p-12 w-full md:w-[60%] bg-[#f5f5f5] dark:bg-[#1f1f1f]"
+              initial={{ x: 50, opacity: 0 }}
+              animate={{ x: 0, opacity: 1 }}
+              transition={{ delay: 0.3, duration: 0.5 }}
+            >
+              <div className="w-full max-w-[400px]">
+                <h1 className="text-[#171717] dark:text-white text-2xl md:text-3xl font-bold mb-2">Bem-vindo de volta 👋</h1>
+                <p className="text-[#737373] dark:text-[#a3a3a3] text-sm mb-8">Insira suas credenciais para acessar o sistema</p>
+
+                <div className="space-y-4 mb-6">
+                  <div>
+                    <label className="text-[#404040] dark:text-[#d4d4d4] text-[13px] font-medium block mb-1.5">CPF / Usuário</label>
+                    <div className="flex items-center bg-white dark:bg-[#141414] border border-[#d4d4d4] dark:border-[#2a2a2a] rounded-lg p-3 transition-colors focus-within:border-gold focus-within:ring-1 focus-within:ring-gold">
+                      <UserIcon size={18} className="text-[#a3a3a3] mr-3 shrink-0" />
+                      <input 
+                        type="text" 
+                        value={cpf}
+                        onChange={e => setCpf(e.target.value)}
+                        placeholder="000.000.000-00"
+                        className="border-none outline-none flex-1 text-sm text-[#171717] dark:text-white bg-transparent"
+                      />
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <label className="text-[#404040] dark:text-[#d4d4d4] text-[13px] font-medium block mb-1.5">Senha</label>
+                    <div className="flex items-center bg-white dark:bg-[#141414] border border-[#d4d4d4] dark:border-[#2a2a2a] rounded-lg p-3 transition-colors focus-within:border-gold focus-within:ring-1 focus-within:ring-gold">
+                      <Lock size={18} className="text-[#a3a3a3] mr-3 shrink-0" />
+                      <input 
+                        type="password" 
+                        value={password}
+                        onChange={e => setPassword(e.target.value)}
+                        placeholder="••••••••"
+                        className="border-none outline-none flex-1 text-sm text-[#171717] dark:text-white bg-transparent"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {error && (
+                    <div className="bg-red-50 text-red-600 p-3 rounded mb-4 text-sm flex items-center gap-2">
+                        <AlertCircle size={16} /> {error}
+                    </div>
+                )}
+
+                <div className="flex justify-between items-center mb-6">
+                  <label className="flex items-center gap-2 text-[#525252] dark:text-[#a3a3a3] text-[13px] cursor-pointer">
+                    <input type="checkbox" className="accent-gold w-4 h-4 rounded border-[#d4d4d4]" />
+                    Lembrar-me
+                  </label>
+                  <a href="#" className="text-gold text-[13px] hover:underline">Esqueceu a senha?</a>
+                </div>
+
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={handleLoginClick}
+                  className="w-full p-3.5 bg-gold hover:bg-yellow-500 transition-colors text-[#0a0a0a] rounded-lg text-[15px] font-semibold cursor-pointer mb-6"
+                >
+                  Entrar
+                </motion.button>
+
+                <div className="flex items-center gap-4 mb-6">
+                  <div className="flex-1 h-px bg-[#d4d4d4] dark:bg-[#2a2a2a]" />
+                  <span className="text-[#a3a3a3] text-[13px]">ou</span>
+                  <div className="flex-1 h-px bg-[#d4d4d4] dark:bg-[#2a2a2a]" />
+                </div>
+
+                <button className="w-full p-3 bg-white dark:bg-[#141414] border border-[#d4d4d4] dark:border-[#2a2a2a] rounded-lg flex items-center justify-center gap-3 cursor-pointer text-[14px] text-[#404040] dark:text-[#d4d4d4] hover:bg-gray-50 dark:hover:bg-[#1a1a1a] transition-colors">
+                   <svg viewBox="0 0 24 24" width="20" height="20" xmlns="http://www.w3.org/2000/svg"><g transform="matrix(1, 0, 0, 1, 27.009001, -39.238998)"><path fill="#4285F4" d="M -3.264 51.509 C -3.264 50.719 -3.334 49.969 -3.454 49.239 L -14.754 49.239 L -14.754 53.749 L -8.284 53.749 C -8.574 55.229 -9.424 56.479 -10.684 57.329 L -10.684 60.329 L -6.824 60.329 C -4.564 58.239 -3.264 55.159 -3.264 51.509 Z"/><path fill="#34A853" d="M -14.754 63.239 C -11.514 63.239 -8.804 62.159 -6.824 60.329 L -10.684 57.329 C -11.764 58.049 -13.134 58.489 -14.754 58.489 C -17.884 58.489 -20.534 56.379 -21.484 53.529 L -25.464 53.529 L -25.464 56.619 C -23.494 60.539 -19.444 63.239 -14.754 63.239 Z"/><path fill="#FBBC05" d="M -21.484 53.529 C -21.734 52.809 -21.864 52.039 -21.864 51.239 C -21.864 50.439 -21.724 49.669 -21.484 48.949 L -21.484 45.859 L -25.464 45.859 C -26.284 47.479 -26.754 49.299 -26.754 51.239 C -26.754 53.179 -26.284 54.999 -25.464 56.619 L -21.484 53.529 Z"/><path fill="#EA4335" d="M -14.754 43.989 C -12.984 43.989 -11.404 44.599 -10.154 45.789 L -6.734 42.369 C -8.804 40.429 -11.514 39.239 -14.754 39.239 C -19.444 39.239 -23.494 41.939 -25.464 45.859 L -21.484 48.949 C -20.534 46.099 -17.884 43.989 -14.754 43.989 Z"/></g></svg>
+                   Entrar com Google
+                </button>
+
+                <p className="text-center mt-6 text-[#737373] text-[13px]">
+                   Novo aqui? <a href="#" className="text-gold hover:underline font-medium ml-1">Criar conta</a>
+                </p>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+
+        {appState === 'transitioning' && (
+          <motion.div
+            key="transitioning"
+            className="fixed inset-0 z-[200] pointer-events-none"
+          >
+            {/* Painel de login saindo para esquerda em duas partes simuladas */}
+            <motion.div
+              initial={{ x: 0 }}
+              animate={{ x: '-100%' }}
+              transition={{ duration: 0.5, ease: [0.4, 0, 0.2, 1] }}
+              className="absolute inset-0 flex"
+            >
+              <div className="hidden md:block w-[40%] bg-[#1a1a1a]" />
+              <div className="w-full md:w-[60%] bg-[#f5f5f5] dark:bg-[#1f1f1f]" />
+            </motion.div>
+
+            {/* Dashboard fundo entrando da direita */}
+            <motion.div
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              transition={{ duration: 0.5, ease: [0.4, 0, 0.2, 1], delay: 0.1 }}
+              className="absolute inset-0 bg-[#0a0a0a]"
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
