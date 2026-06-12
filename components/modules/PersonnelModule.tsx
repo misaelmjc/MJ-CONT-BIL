@@ -8,7 +8,7 @@ import {
   Users, Briefcase, Printer, AlertCircle, Lock, Calculator, TrendingUp, 
   PiggyBank, ChevronDown, ChevronUp, Save, CheckCircle2, FileSpreadsheet, 
   FileText, Play, FileCode, PieChart, BarChart as BarChartIcon, DollarSign,
-  CalendarClock, UserMinus, Umbrella, Plus, User, Search, X, UserPlus
+  CalendarClock, UserMinus, Umbrella, Plus, User, Search, X, UserPlus, Pencil
 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart as RePieChart, Pie, Cell } from 'recharts';
 import { CalculadorasTrabalhistas } from './calculators/CalculadorasTrabalhistas';
@@ -18,9 +18,11 @@ interface PersonnelModuleProps {
   company: Company;
   employees: Employee[];
   onAddEmployee: (e: Employee) => void;
+  onUpdateEmployee?: (e: Employee) => void;
+  onDeleteEmployee?: (id: string) => void;
 }
 
-const INITIAL_EMPLOYEE_FORM: Partial<Employee> = { name: '', cpf: '', rg: '', pis: '', voterTitle: '', birthDate: '', admissionDate: '', address: '', salary: 0, position: '', dependents: 0, isApprentice: false, bankInfo: { bankName: '', agency: '', account: '', type: 'CORRENTE' } };
+const INITIAL_EMPLOYEE_FORM: Partial<Employee> = { name: '', cpf: '', rg: '', pis: '', voterTitle: '', birthDate: '', admissionDate: '', address: '', salary: 0, position: '', dependents: 0, isApprentice: false, status: 'ATIVO', bankInfo: { bankName: '', agency: '', account: '', type: 'CORRENTE' } };
 
 // Mock Data for Dashboards
 const SECTOR_COST_DATA = [
@@ -34,7 +36,7 @@ const MONTHLY_EVOLUTION_DATA = [
   { name: 'Abr', valor: 190000 }, { name: 'Mai', valor: 192000 }, { name: 'Jun', valor: 210000 }, // June includes 1st installment of 13th often
 ];
 
-export const PersonnelModule: React.FC<PersonnelModuleProps> = ({ userRole, company, employees, onAddEmployee }) => {
+export const PersonnelModule: React.FC<PersonnelModuleProps> = ({ userRole, company, employees, onAddEmployee, onUpdateEmployee, onDeleteEmployee }) => {
   const isReadOnly = userRole === UserRole.USER;
   const [activePillar, setActivePillar] = useState<'CADASTRO' | 'PROCESSOS' | 'RELATORIOS' | 'UTILITARIOS'>('CADASTRO');
   const [subView, setSubView] = useState<string>('LISTA_FUNCIONARIOS');
@@ -53,9 +55,11 @@ export const PersonnelModule: React.FC<PersonnelModuleProps> = ({ userRole, comp
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string | null>(null);
   const selectedEmployee = employees.find(e => e.id === selectedEmployeeId);
 
-  // New Employee Wizard State
+  // New/Edit Employee Wizard State
   const [isAddingEmployee, setIsAddingEmployee] = useState(false);
+  const [isEditingEmployee, setIsEditingEmployee] = useState(false);
   const [newEmployee, setNewEmployee] = useState<Partial<Employee>>(INITIAL_EMPLOYEE_FORM);
+  const [originalSalary, setOriginalSalary] = useState<number | null>(null);
   const [wizardStep, setWizardStep] = useState(1);
 
   // Calculation States (Transient)
@@ -69,18 +73,45 @@ export const PersonnelModule: React.FC<PersonnelModuleProps> = ({ userRole, comp
   };
 
   const handleSaveNewEmployee = () => {
-    if (newEmployee.name && newEmployee.cpf && newEmployee.salary) {
+    if (newEmployee.name && newEmployee.cpf && newEmployee.salary !== undefined) {
       const emp: Employee = {
         ...newEmployee,
-        id: Math.random().toString(36).substr(2, 9),
+        id: newEmployee.id || Math.random().toString(36).substr(2, 9),
         companyId: company.id,
       } as Employee;
-      onAddEmployee(emp);
+      
+      if (isEditingEmployee && onUpdateEmployee) {
+         onUpdateEmployee(emp);
+         showNotification('Funcionário atualizado com sucesso!');
+      } else {
+         onAddEmployee(emp);
+         showNotification('Funcionário cadastrado com sucesso!');
+      }
       setIsAddingEmployee(false);
+      setIsEditingEmployee(false);
       setNewEmployee(INITIAL_EMPLOYEE_FORM);
       setWizardStep(1);
-      showNotification('Funcionário cadastrado com sucesso!');
     }
+  };
+
+  const handleDeleteSelected = () => {
+    if (isEditingEmployee && newEmployee.id && onDeleteEmployee) {
+       onDeleteEmployee(newEmployee.id);
+       setIsAddingEmployee(false);
+       setIsEditingEmployee(false);
+       setNewEmployee(INITIAL_EMPLOYEE_FORM);
+       setWizardStep(1);
+       showNotification('Funcionário excluído!');
+    }
+  };
+
+  const openEditModal = (emp: Employee, event: React.MouseEvent) => {
+    event.stopPropagation();
+    setNewEmployee(emp);
+    setOriginalSalary(emp.salary);
+    setIsEditingEmployee(true);
+    setIsAddingEmployee(true);
+    setWizardStep(1);
   };
 
   // --- CORE CALCULATION ENGINE ---
@@ -184,40 +215,73 @@ export const PersonnelModule: React.FC<PersonnelModuleProps> = ({ userRole, comp
     <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
       <div className="bg-white dark:bg-slate-900 rounded-lg shadow-2xl w-full max-w-3xl animate-fadeIn">
         <div className="p-6 border-b border-gray-200 dark:border-slate-800 flex justify-between items-center">
-          <h3 className="text-xl font-bold flex items-center gap-2"><UserPlus className="text-gold"/> Adicionar Funcionário (Passo {wizardStep}/3)</h3>
-          <button onClick={() => setIsAddingEmployee(false)} className="text-gray-500 hover:text-red-500"><X size={24}/></button>
+          <h3 className="text-xl font-bold flex items-center gap-2">
+            <UserPlus className="text-gold"/> {isEditingEmployee ? 'Editar Funcionário' : 'Adicionar Funcionário'} (Passo {wizardStep}/3)
+          </h3>
+          <button onClick={() => { setIsAddingEmployee(false); setIsEditingEmployee(false); setNewEmployee(INITIAL_EMPLOYEE_FORM); }} className="text-gray-500 hover:text-red-500"><X size={24}/></button>
         </div>
         <div className="p-6 max-h-[60vh] overflow-y-auto">
           {wizardStep === 1 && (
             <div className="space-y-4">
               <h4 className="font-bold text-gray-700 dark:text-gray-300">Dados Pessoais</h4>
-              <Input label="Nome Completo" value={newEmployee.name} onChange={e => setNewEmployee({...newEmployee, name: e.target.value})} autoFocus />
+              <Input label="Nome Completo" value={newEmployee.name || ''} onChange={e => setNewEmployee({...newEmployee, name: e.target.value})} autoFocus />
               <div className="grid grid-cols-2 gap-4">
-                <Input label="CPF" value={newEmployee.cpf} onChange={e => setNewEmployee({...newEmployee, cpf: e.target.value})} />
-                <Input label="RG" value={newEmployee.rg} onChange={e => setNewEmployee({...newEmployee, rg: e.target.value})} />
+                <Input label="CPF" value={newEmployee.cpf || ''} onChange={e => setNewEmployee({...newEmployee, cpf: e.target.value})} />
+                <Input label="RG" value={newEmployee.rg || ''} onChange={e => setNewEmployee({...newEmployee, rg: e.target.value})} />
               </div>
               <div className="grid grid-cols-2 gap-4">
-                <Input label="Data de Nascimento" type="date" value={newEmployee.birthDate} onChange={e => setNewEmployee({...newEmployee, birthDate: e.target.value})} />
-                <Input label="Endereço" value={newEmployee.address} onChange={e => setNewEmployee({...newEmployee, address: e.target.value})} />
+                <Input label="Data de Nascimento" type="date" value={newEmployee.birthDate || ''} onChange={e => setNewEmployee({...newEmployee, birthDate: e.target.value})} />
+                <Input label="Endereço" value={newEmployee.address || ''} onChange={e => setNewEmployee({...newEmployee, address: e.target.value})} />
               </div>
             </div>
           )}
           {wizardStep === 2 && (
             <div className="space-y-4">
               <h4 className="font-bold text-gray-700 dark:text-gray-300">Dados Contratuais</h4>
-              <div className="grid grid-cols-2 gap-4">
-                <Input label="Cargo/Função" value={newEmployee.position} onChange={e => setNewEmployee({...newEmployee, position: e.target.value})} />
-                <Input label="Salário Base (R$)" type="number" value={newEmployee.salary} onChange={e => setNewEmployee({...newEmployee, salary: parseFloat(e.target.value)})} />
+              <div className="grid grid-cols-3 gap-4">
+                <Input label="Cargo/Função" value={newEmployee.position || ''} onChange={e => setNewEmployee({...newEmployee, position: e.target.value})} />
+                <Input label="Salário Base (R$)" type="number" value={newEmployee.salary || 0} onChange={e => setNewEmployee({...newEmployee, salary: parseFloat(e.target.value) || 0})} />
+                <div className="flex flex-col gap-1">
+                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Status</label>
+                  <select 
+                    value={newEmployee.status || 'ATIVO'} 
+                    onChange={e => setNewEmployee({...newEmployee, status: e.target.value as any})}
+                    className="px-3 py-2 rounded-md border text-sm bg-white dark:bg-slate-800 border-gray-300 dark:border-slate-600 outline-none focus-within:border-gold"
+                  >
+                     <option value="ATIVO">Ativo</option>
+                     <option value="INATIVO">Inativo</option>
+                     <option value="FERIAS">Férias</option>
+                     <option value="DEMITIDO">Demitido</option>
+                  </select>
+                </div>
               </div>
+              
+              {isEditingEmployee && originalSalary !== null && newEmployee.salary !== originalSalary && (
+                 <div className="animate-fadeIn bg-blue-50 dark:bg-blue-900/20 p-3 rounded border border-blue-200 dark:border-blue-900/30 flex gap-2 items-start mt-2 text-sm text-blue-800 dark:text-blue-300">
+                    <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                    <div>
+                        <strong>Alteração Salarial Detectada!</strong>
+                        <p>O salário foi alterado de R$ {originalSalary} para R$ {newEmployee.salary}. Esta alteração será registrada no histórico após salvar.</p>
+                    </div>
+                 </div>
+              )}
+
+              {newEmployee.status === 'DEMITIDO' && (
+                 <div className="grid grid-cols-2 gap-4 animate-fadeIn bg-red-50 dark:bg-red-900/10 p-4 rounded border border-red-200 dark:border-red-900/30">
+                    <Input label="Data da Demissão" type="date" value={newEmployee.terminationDate || ''} onChange={e => setNewEmployee({...newEmployee, terminationDate: e.target.value})} />
+                    <Input label="Motivo da Demissão" value={newEmployee.terminationReason || ''} onChange={e => setNewEmployee({...newEmployee, terminationReason: e.target.value})} />
+                 </div>
+              )}
+
               <div className="grid grid-cols-2 gap-4">
-                <Input label="Data de Admissão" type="date" value={newEmployee.admissionDate} onChange={e => setNewEmployee({...newEmployee, admissionDate: e.target.value})} />
+                <Input label="Data de Admissão" type="date" value={newEmployee.admissionDate || ''} onChange={e => setNewEmployee({...newEmployee, admissionDate: e.target.value})} />
                 <div className="flex flex-col gap-1">
                   <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Dependentes (IR)</label>
-                  <input type="number" value={newEmployee.dependents} onChange={e => setNewEmployee({...newEmployee, dependents: parseInt(e.target.value)})} className="px-3 py-2 rounded-md border text-sm bg-white dark:bg-slate-800 border-gray-300 dark:border-slate-600" />
+                  <input type="number" value={newEmployee.dependents || 0} onChange={e => setNewEmployee({...newEmployee, dependents: parseInt(e.target.value) || 0})} className="px-3 py-2 rounded-md border text-sm bg-white dark:bg-slate-800 border-gray-300 dark:border-slate-600 outline-none focus-within:border-gold" />
                 </div>
               </div>
               <div className="flex items-center gap-2 mt-4">
-                 <input type="checkbox" checked={newEmployee.isApprentice} onChange={e => setNewEmployee({...newEmployee, isApprentice: e.target.checked})} className="w-4 h-4" />
+                 <input type="checkbox" checked={!!newEmployee.isApprentice} onChange={e => setNewEmployee({...newEmployee, isApprentice: e.target.checked})} className="w-4 h-4 cursor-pointer accent-gold" />
                  <span className="text-sm">Contrato de Aprendizagem?</span>
               </div>
             </div>
@@ -226,29 +290,36 @@ export const PersonnelModule: React.FC<PersonnelModuleProps> = ({ userRole, comp
             <div className="space-y-4">
               <h4 className="font-bold text-gray-700 dark:text-gray-300">Documentação Complementar & Bancária</h4>
               <div className="grid grid-cols-2 gap-4">
-                <Input label="PIS/PASEP" value={newEmployee.pis} onChange={e => setNewEmployee({...newEmployee, pis: e.target.value})} />
-                <Input label="Título de Eleitor" value={newEmployee.voterTitle} onChange={e => setNewEmployee({...newEmployee, voterTitle: e.target.value})} />
+                <Input label="PIS/PASEP" value={newEmployee.pis || ''} onChange={e => setNewEmployee({...newEmployee, pis: e.target.value})} />
+                <Input label="Título de Eleitor" value={newEmployee.voterTitle || ''} onChange={e => setNewEmployee({...newEmployee, voterTitle: e.target.value})} />
               </div>
               <div className="p-4 bg-slate-100 dark:bg-slate-800 rounded border border-gray-200 dark:border-slate-700">
                 <h5 className="text-sm font-bold mb-2">Dados Bancários</h5>
                 <div className="grid grid-cols-3 gap-2">
-                   <Input label="Banco" value={newEmployee.bankInfo?.bankName} onChange={e => setNewEmployee({...newEmployee, bankInfo: {...newEmployee.bankInfo!, bankName: e.target.value}})} />
-                   <Input label="Agência" value={newEmployee.bankInfo?.agency} onChange={e => setNewEmployee({...newEmployee, bankInfo: {...newEmployee.bankInfo!, agency: e.target.value}})} />
-                   <Input label="Conta" value={newEmployee.bankInfo?.account} onChange={e => setNewEmployee({...newEmployee, bankInfo: {...newEmployee.bankInfo!, account: e.target.value}})} />
+                   <Input label="Banco" value={newEmployee.bankInfo?.bankName || ''} onChange={e => setNewEmployee({...newEmployee, bankInfo: {...newEmployee.bankInfo!, bankName: e.target.value}})} />
+                   <Input label="Agência" value={newEmployee.bankInfo?.agency || ''} onChange={e => setNewEmployee({...newEmployee, bankInfo: {...newEmployee.bankInfo!, agency: e.target.value}})} />
+                   <Input label="Conta" value={newEmployee.bankInfo?.account || ''} onChange={e => setNewEmployee({...newEmployee, bankInfo: {...newEmployee.bankInfo!, account: e.target.value}})} />
                 </div>
               </div>
             </div>
           )}
         </div>
-        <div className="p-6 border-t border-gray-200 dark:border-slate-800 flex justify-between">
-          <button className="text-gray-500" onClick={() => wizardStep > 1 ? setWizardStep(wizardStep - 1) : setIsAddingEmployee(false)}>
-            {wizardStep > 1 ? 'Voltar' : 'Cancelar'}
-          </button>
+        <div className="p-6 border-t border-gray-200 dark:border-slate-800 flex justify-between items-center">
+          <div className="flex gap-4">
+             <button className="text-gray-500 hover:text-gray-700 dark:hover:text-gray-300" onClick={() => wizardStep > 1 ? setWizardStep(wizardStep - 1) : (setIsAddingEmployee(false), setIsEditingEmployee(false), setNewEmployee(INITIAL_EMPLOYEE_FORM))}>
+               {wizardStep > 1 ? 'Voltar' : 'Cancelar'}
+             </button>
+             {isEditingEmployee && (
+                <button onClick={() => { if(window.confirm('Excluir este funcionário?')) handleDeleteSelected(); }} className="text-red-500 hover:text-red-700 font-bold text-sm">
+                   Excluir Funcionário
+                </button>
+             )}
+          </div>
           <button 
             onClick={() => wizardStep < 3 ? setWizardStep(wizardStep + 1) : handleSaveNewEmployee()}
-            className="bg-gold text-slate-900 px-6 py-2 rounded font-bold hover:bg-yellow-500"
+            className="bg-gold text-slate-900 px-6 py-2 rounded font-bold hover:bg-yellow-500 transition-colors shadow-sm"
           >
-            {wizardStep < 3 ? 'Próximo' : 'Finalizar Cadastro'}
+            {wizardStep < 3 ? 'Próximo' : (isEditingEmployee ? 'Salvar Alterações' : 'Finalizar Cadastro')}
           </button>
         </div>
       </div>
@@ -283,19 +354,30 @@ export const PersonnelModule: React.FC<PersonnelModuleProps> = ({ userRole, comp
                </div>
              )}
              {employees.map(emp => (
-               <div key={emp.id} onClick={() => { setSelectedEmployeeId(emp.id); setSubView('FOLHA_MENSAL'); }} className="bg-white dark:bg-slate-800 p-6 rounded-lg shadow-sm border border-gray-200 dark:border-slate-700 cursor-pointer hover:border-gold transition-colors group">
+               <div key={emp.id} onClick={() => { setSelectedEmployeeId(emp.id); setSubView('FOLHA_MENSAL'); }} className="bg-white dark:bg-slate-800 p-6 rounded-lg shadow-sm border border-gray-200 dark:border-slate-700 cursor-pointer hover:border-gold transition-colors group relative">
+                  <button 
+                     onClick={(e) => openEditModal(emp, e)} 
+                     className="absolute top-4 right-4 p-2 text-gray-400 hover:text-gold hover:bg-gray-100 dark:hover:bg-slate-700 rounded-full transition-colors z-10"
+                     title="Editar Funcionário"
+                  >
+                     <Pencil size={16} />
+                  </button>
                   <div className="flex items-center gap-4 mb-4">
                      <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-gray-500 dark:text-gray-300 font-bold text-lg group-hover:text-gold transition-colors">
                         {emp.name.charAt(0)}
                      </div>
                      <div>
-                        <h4 className="font-bold text-slate-800 dark:text-white">{emp.name}</h4>
+                        <h4 className="font-bold text-slate-800 dark:text-white pr-8">{emp.name}</h4>
                         <p className="text-xs text-gray-500">{emp.position}</p>
                      </div>
                   </div>
                   <div className="text-sm text-gray-600 dark:text-gray-400 space-y-1">
-                     <div className="flex justify-between"><span>Admissão:</span><span>{new Date(emp.admissionDate || '').toLocaleDateString()}</span></div>
+                     <div className="flex justify-between"><span>Admissão:</span><span>{new Date(emp.admissionDate || '').toLocaleDateString('pt-BR')}</span></div>
                      <div className="flex justify-between"><span>Salário:</span><span className="font-bold text-slate-800 dark:text-white">R$ {emp.salary.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</span></div>
+                     <div className="flex justify-between mt-2 pt-2 border-t border-gray-100 dark:border-slate-700">
+                        <span>Status:</span>
+                        <span className={`font-bold ${emp.status === 'DEMITIDO' ? 'text-red-500' : emp.status === 'FERIAS' ? 'text-blue-500' : emp.status === 'INATIVO' ? 'text-gray-500' : 'text-green-500'}`}>{emp.status || 'ATIVO'}</span>
+                     </div>
                   </div>
                </div>
              ))}
@@ -308,7 +390,7 @@ export const PersonnelModule: React.FC<PersonnelModuleProps> = ({ userRole, comp
     return (
       <div className="space-y-6 animate-fadeIn">
         <button onClick={() => setSelectedEmployeeId(null)} className="text-sm text-gray-500 hover:text-gold mb-2 flex items-center gap-1">← Voltar para lista</button>
-        <Card title={`Ficha: ${selectedEmployee.name}`} action={<button className="flex items-center gap-2 bg-blue-600 text-white px-3 py-1.5 rounded text-xs font-bold hover:bg-blue-700">Editar</button>}>
+        <Card title={`Ficha: ${selectedEmployee.name}`} action={<button onClick={(e) => openEditModal(selectedEmployee, e)} className="flex items-center gap-2 bg-gold text-slate-900 px-3 py-1.5 rounded text-xs font-bold hover:bg-yellow-500 transition-colors"><Pencil size={12}/> Editar</button>}>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4"> 
               <div className="p-2 bg-gray-50 dark:bg-slate-900 rounded"><span className="text-xs text-gray-500 block">CPF</span><span className="font-bold">{selectedEmployee.cpf}</span></div>
               <div className="p-2 bg-gray-50 dark:bg-slate-900 rounded"><span className="text-xs text-gray-500 block">Cargo</span><span className="font-bold">{selectedEmployee.position}</span></div>

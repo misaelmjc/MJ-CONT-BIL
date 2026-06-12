@@ -66,6 +66,10 @@ export interface Employee {
   position: string;
   dependents: number;
   isApprentice: boolean;
+  status?: 'ATIVO' | 'INATIVO' | 'FERIAS' | 'DEMITIDO';
+  terminationDate?: string;
+  terminationReason?: string;
+  filialId?: string;
 }
 
 export interface FiscalCalculation {

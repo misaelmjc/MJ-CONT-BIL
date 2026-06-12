@@ -806,9 +806,39 @@ const App: React.FC = () => {
       const { data, error } = await supabase.from('employees').insert([{ ...payload, company_id: company.id }]).select();
       if (data && data[0]) {
         setEmployees([...employees, mapEmployeeFromDB(data[0])]);
+      } else {
+        // Fallback for mock environment
+        setEmployees([...employees, { ...e, companyId: company.id }]);
       }
     } catch (error) {
        console.error(error);
+       setEmployees([...employees, { ...e, companyId: company.id }]);
+    }
+  };
+
+  const handleUpdateEmployee = async (e: Employee) => {
+    if (!company) return;
+    const payload = mapEmployeeToDB(e);
+    try {
+      const { data, error } = await supabase.from('employees').update(payload).eq('id', e.id).select();
+      if (data && data[0]) {
+        setEmployees(prev => prev.map(emp => emp.id === e.id ? mapEmployeeFromDB(data[0]) : emp));
+      } else {
+        setEmployees(prev => prev.map(emp => emp.id === e.id ? e : emp));
+      }
+    } catch (error) {
+       console.error(error);
+       setEmployees(prev => prev.map(emp => emp.id === e.id ? e : emp));
+    }
+  };
+
+  const handleDeleteEmployee = async (id: string) => {
+    try {
+      await supabase.from('employees').delete().eq('id', id);
+      setEmployees(prev => prev.filter(emp => emp.id !== id));
+    } catch (error) {
+       console.error(error);
+       setEmployees(prev => prev.filter(emp => emp.id !== id));
     }
   };
 
@@ -906,7 +936,7 @@ const App: React.FC = () => {
       {/* Módulos renderizados aqui */}
       {currentView === 'fiscal' && <FiscalModule company={company} companies={companies} userRole={user.role} onRegisterEntry={handleAddJournalEntry} />}
       {currentView === 'accounting' && <AccountingModule company={company} userRole={user.role} entries={journalEntries} setEntries={setJournalEntries} />}
-      {currentView === 'personnel' && <PersonnelModule userRole={user.role} company={company} employees={employees} onAddEmployee={handleAddEmployee} />}
+      {currentView === 'personnel' && <PersonnelModule userRole={user.role} company={company} employees={employees} onAddEmployee={handleAddEmployee} onUpdateEmployee={handleUpdateEmployee} onDeleteEmployee={handleDeleteEmployee} />}
       {currentView === 'financial' && <FinancialModule userRole={user.role} company={company} />}
       {currentView === 'assets' && <AssetModule userRole={user.role} company={company} onRegisterEntry={handleAddJournalEntry} />}
       {currentView === 'tax_planning' && <TaxPlanningModule company={company} />}

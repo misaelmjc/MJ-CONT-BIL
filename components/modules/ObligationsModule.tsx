@@ -654,7 +654,7 @@ export const ObligationsModule: React.FC<ObligationsModuleProps> = ({ company, c
                         <label className="flex flex-col items-center justify-center p-8 border-dashed border-2 m-4 rounded hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors cursor-pointer text-gray-400">
                             <input type="file" className="hidden" multiple onChange={(e) => {
                                 if (e.target.files && e.target.files.length > 0 && selectedTaskId) {
-                                    const newFiles = Array.from(e.target.files).map(f => ({
+                                    const newFiles = Array.from(e.target.files).map((f: File) => ({
                                        name: f.name,
                                        url: URL.createObjectURL(f)
                                     }));
