@@ -87,6 +87,7 @@ export const ObligationsModule: React.FC<ObligationsModuleProps> = ({ company, c
   const [isWppModalOpen, setIsWppModalOpen] = useState(false);
   const [wppSelectedContact, setWppSelectedContact] = useState<any>(null);
   const [wppEditableMessage, setWppEditableMessage] = useState('');
+  const [uploadedFiles, setUploadedFiles] = useState<Record<string, {name: string, url: string}[]>>({});
   
   const wppContactsList = React.useMemo(() => {
      try { return JSON.parse(localStorage.getItem('wppContacts') || '[]'); } catch { return []; }
@@ -110,11 +111,15 @@ export const ObligationsModule: React.FC<ObligationsModuleProps> = ({ company, c
          msg = msg.replace(/{{empresa}}/g, comp?.name || 'Empresa');
          msg = msg.replace(/{{tipo_obrigacao}}/g, task?.tipo_obrigacao || 'Documento');
          msg = msg.replace(/{{competencia}}/g, task?.competencia || 'Atual');
-         msg = msg.replace(/{{lista_anexos}}/g, `• ${task?.title || 'Documento'}.pdf\n• Comprovante de Pagamento.pdf`);
+         
+         const uf = uploadedFiles[selectedTaskId] || [];
+         const list = uf.length > 0 ? uf.map(f => `• ${f.name}`).join('\n') : `• ${task?.title || 'Documento'}.pdf\n• Comprovante de Pagamento.pdf`;
+         
+         msg = msg.replace(/{{lista_anexos}}/g, list);
          msg = msg.replace(/{{nome_remetente}}/g, user?.name || 'Mikael');
          setWppEditableMessage(msg);
       }
-  }, [isWppModalOpen, selectedTaskId, tasks, companies, wppContactsList, wppBaseTemplate, user]);
+  }, [isWppModalOpen, selectedTaskId, tasks, companies, wppContactsList, wppBaseTemplate, user, uploadedFiles]);
 
   const gerarLinkWhatsApp = (telefone: string, mensagem: string) => {
     const numeroLimpo = telefone.replace(/\D/g, '');
@@ -499,7 +504,7 @@ export const ObligationsModule: React.FC<ObligationsModuleProps> = ({ company, c
 
                  <div className="flex flex-col gap-1">
                    <label className="text-xs text-gray-500 font-medium">Criado por</label>
-                   <input disabled value="Gerada pelo sistema" className="bg-gray-100 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded p-2 text-sm text-gray-500 cursor-not-allowed" />
+                   <input disabled readOnly value="Gerada pelo sistema" className="bg-gray-100 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded p-2 text-sm text-gray-500 cursor-not-allowed" />
                  </div>
 
                  <div className="flex flex-col gap-1">
@@ -616,35 +621,52 @@ export const ObligationsModule: React.FC<ObligationsModuleProps> = ({ company, c
                     <div className="flex items-center gap-2 font-medium text-gray-700 dark:text-gray-300 text-sm">
                       <ChevronRight size={16} className={`transition-transform duration-300 ${expandedSections['attachments'] ? 'rotate-90' : ''}`} />
                       Atividades com Anexo
-                      <span className="bg-gray-200 dark:bg-slate-700 text-xs px-2 py-0.5 rounded-full ml-1">0 / 0 documento(s)</span>
+                      <span className="bg-gray-200 dark:bg-slate-700 text-xs px-2 py-0.5 rounded-full ml-1">{(uploadedFiles[selectedTaskId || '']?.length || 0)} documento(s)</span>
                     </div>
                   </button>
                   {expandedSections['attachments'] && (
                     <div className="bg-white dark:bg-slate-900 border-t border-gray-200 dark:border-slate-700 animate-in slide-in-from-top-2 duration-300">
                         <div className="p-4 border-b border-gray-100 dark:border-slate-800">
                            <div className="flex flex-col gap-3">
-                              <div className="flex justify-between items-center bg-gray-50 dark:bg-slate-800 p-3 rounded-lg border border-gray-200 dark:border-slate-700">
-                                 <div className="flex gap-3 items-center">
-                                    <div className="bg-white dark:bg-slate-700 p-2 rounded shadow-sm">
-                                      <FileText className="text-blue-500" size={24} />
-                                    </div>
-                                    <div>
-                                       <p className="text-sm font-bold text-gray-700 dark:text-gray-300">{selectedTask?.title || 'Documento'}.pdf</p>
-                                       <p className="text-xs text-gray-500">Adicionado há pouco</p>
-                                    </div>
-                                 </div>
-                                 <div className="flex gap-2">
-                                    <button className="text-xs font-bold text-slate-700 dark:text-gray-300 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 px-3 py-1.5 rounded flex items-center gap-1 hover:bg-gray-100 dark:hover:bg-slate-800 transition"><Download size={14}/> Baixar</button>
-                                    <button className="text-xs font-bold text-slate-700 dark:text-gray-300 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 px-3 py-1.5 rounded flex items-center gap-1 hover:bg-gray-100 dark:hover:bg-slate-800 transition"><RefreshCw size={14}/> Reenviar</button>
-                                    <button onClick={() => setIsWppModalOpen(true)} className="text-xs font-bold text-white bg-green-600 px-3 py-1.5 rounded flex items-center gap-1 hover:bg-green-700 transition shadow-sm"><MessageCircle size={14}/> Enviar WhatsApp</button>
-                                 </div>
-                              </div>
+                              {(uploadedFiles[selectedTaskId || ''] || []).length > 0 ? (
+                                 uploadedFiles[selectedTaskId || ''].map((file, idx) => (
+                                   <div key={idx} className="flex justify-between items-center bg-gray-50 dark:bg-slate-800 p-3 rounded-lg border border-gray-200 dark:border-slate-700">
+                                      <div className="flex gap-3 items-center">
+                                         <div className="bg-white dark:bg-slate-700 p-2 rounded shadow-sm">
+                                           <FileText className="text-blue-500" size={24} />
+                                         </div>
+                                         <div className="flex flex-col max-w-[200px] sm:max-w-xs md:max-w-sm lg:max-w-md xl:max-w-lg">
+                                            <p className="text-sm font-bold text-gray-700 dark:text-gray-300 truncate">{file.name}</p>
+                                            <p className="text-xs text-gray-500">Adicionado recentemente</p>
+                                         </div>
+                                      </div>
+                                      <div className="flex gap-2">
+                                         <a href={file.url} download={file.name} className="text-xs font-bold text-slate-700 dark:text-gray-300 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 px-3 py-1.5 rounded flex items-center gap-1 hover:bg-gray-100 dark:hover:bg-slate-800 transition"><Download size={14}/> Baixar</a>
+                                         <button onClick={() => setIsWppModalOpen(true)} className="text-xs font-bold text-white bg-green-600 px-3 py-1.5 rounded flex items-center gap-1 hover:bg-green-700 transition shadow-sm"><MessageCircle size={14}/> Enviar WhatsApp</button>
+                                      </div>
+                                   </div>
+                                 ))
+                              ) : (
+                                 <div className="text-sm text-gray-500 text-center py-4">Nenhum anexo disponível. Selecione arquivos abaixo.</div>
+                              )}
                            </div>
                         </div>
-                        <div className="flex flex-col items-center justify-center p-8 border-dashed border-2 m-4 rounded hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors cursor-pointer text-gray-400">
+                        <label className="flex flex-col items-center justify-center p-8 border-dashed border-2 m-4 rounded hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors cursor-pointer text-gray-400">
+                            <input type="file" className="hidden" multiple onChange={(e) => {
+                                if (e.target.files && e.target.files.length > 0 && selectedTaskId) {
+                                    const newFiles = Array.from(e.target.files).map(f => ({
+                                       name: f.name,
+                                       url: URL.createObjectURL(f)
+                                    }));
+                                    setUploadedFiles(prev => ({
+                                       ...prev,
+                                       [selectedTaskId]: [...(prev[selectedTaskId] || []), ...newFiles]
+                                    }));
+                                }
+                            }} />
                             <UploadCloud size={32} className="mb-2" />
                             <span className="text-sm font-medium">Arraste arquivos ou clique para upload</span>
-                        </div>
+                        </label>
                     </div>
                   )}
                 </div>

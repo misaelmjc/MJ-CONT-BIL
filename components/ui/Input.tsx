@@ -24,7 +24,6 @@ export const Input: React.FC<InputProps> = ({ label, className = '', disabled, r
         disabled={disabled}
         readOnly={readOnly}
         {...props}
-        value={props.value ?? ''}
       />
     </div>
   );
