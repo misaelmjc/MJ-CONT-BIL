@@ -63,9 +63,22 @@ interface ObligationsModuleProps {
 }
 
 export const ObligationsModule: React.FC<ObligationsModuleProps> = ({ company, companies, user, users = [] }) => {
-  const [tasks, setTasks] = useState<ObligationTask[]>(MOCK_TASKS);
+  const [tasks, setTasks] = useState<ObligationTask[]>([]);
   const [timeline, setTimeline] = useState<TaskTimelineEvent[]>(MOCK_TIMELINE);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchTasks = async () => {
+      const { data, error } = await supabase.from('tasks').select('*');
+      if (error) {
+        console.error('Error fetching tasks from Supabase:', error);
+        setTasks(MOCK_TASKS); // fallback
+      } else if (data) {
+        setTasks(data.length > 0 ? data : MOCK_TASKS); // load data or mock as fallback if empty for UI demonstration
+      }
+    };
+    fetchTasks();
+  }, []);
 
   // Filters
   const [filterCompany, setFilterCompany] = useState<string>('all');
@@ -203,6 +216,11 @@ export const ObligationsModule: React.FC<ObligationsModuleProps> = ({ company, c
 
   const updateTask = (id: string, updates: Partial<ObligationTask>) => {
     setTasks(prev => prev.map(t => t.id === id ? { ...t, ...updates } : t));
+    
+    // Optimistic sync with Supabase
+    supabase.from('tasks').update(updates).eq('id', id).then(({error}) => {
+       if (error) console.error('Error updating task in Supabase:', error);
+    });
   };
   
   const handleStatusChange = async (newStatus: TaskStatus) => {
@@ -1044,6 +1062,9 @@ export const ObligationsModule: React.FC<ObligationsModuleProps> = ({ company, c
                 <button onClick={() => { 
                    if (window.confirm('Excluir esta tarefa?')) {
                      setTasks(tasks.filter(t => t.id !== formData.id));
+                     supabase.from('tasks').delete().eq('id', formData.id).then(({error}) => {
+                        if (error) console.error("Error deleting in Supabase:", error);
+                     });
                      setIsEditModalOpen(false);
                      if (selectedTaskId === formData.id) setSelectedTaskId(null);
                    }
@@ -1075,6 +1096,9 @@ export const ObligationsModule: React.FC<ObligationsModuleProps> = ({ company, c
                       updated_at: new Date().toISOString()
                     };
                     setTasks([novaTarefa, ...tasks]);
+                    supabase.from('tasks').insert([novaTarefa]).then(({error}) => {
+                       if (error) console.error("Error creating in Supabase:", error);
+                    });
                   } else if (isEditModalOpen && formData.id) {
                     const updated = { ...formData } as any;
                     if (recorrenciaTipo === 'RECORRENTE' && !formData.recorrente_id) {
