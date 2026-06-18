@@ -25,9 +25,32 @@ import { Lock, AlertCircle, Scale, BookOpen, KeyRound, ArrowLeft, CheckCircle2, 
 
 const removeUndefined = (obj: any) => Object.fromEntries(Object.entries(obj).filter(([_, v]) => v !== undefined));
 
-const mapCompanyFromDB = (c: any): Company => ({ ...c } as Company);
+const mapCompanyFromDB = (c: any): Company => ({
+  ...c,
+  fantasyName: c.fantasy_name,
+  isActive: c.is_active,
+} as Company);
 
-const mapCompanyToDB = (c: Partial<Company>) => ({ ...c, owner_id: c.ownerId });
+const mapCompanyToDB = (c: Partial<Company>) => {
+  const payload: any = {
+    name: c.name,
+    cnpj: c.cnpj,
+    regime: c.regime,
+  };
+  if (c.fantasyName !== undefined) payload.fantasy_name = c.fantasyName;
+  if (c.ie !== undefined) payload.ie = c.ie;
+  if (c.im !== undefined) payload.im = c.im;
+  if (c.cnae !== undefined) payload.cnae = c.cnae;
+  if (c.isActive !== undefined) payload.is_active = c.isActive;
+  
+  if (c.rbt12 !== undefined) payload.rbt12 = Number.isNaN(c.rbt12) ? 0 : c.rbt12;
+  if (c.rba !== undefined) payload.rba = Number.isNaN(c.rba) ? 0 : c.rba;
+  if (c.rbaa !== undefined) payload.rbaa = Number.isNaN(c.rbaa) ? 0 : c.rbaa;
+  if (c.rat !== undefined) payload.rat = Number.isNaN(c.rat) ? 0 : c.rat;
+  if (c.fap !== undefined) payload.fap = Number.isNaN(c.fap) ? 0 : c.fap;
+  
+  return payload;
+};
 
 const mapEmployeeFromDB = (e: any): Employee => ({ ...e, companyId: e.company_id } as Employee);
 
@@ -362,8 +385,9 @@ const CompanySelection: React.FC<CompanySelectionProps> = ({ companies, onSelect
          await onAddCompany(newCompany);
          setIsAdding(false);
          setNewCompany({ name: '', fantasyName: '', cnpj: '', regime: TaxRegime.SIMPLES, isActive: true, tipoVinculo: 'isolada', matrizId: '', recolhimentoDas: 'unificado', rbt12: 0, rba: 0, rbaa: 0, cnae: '' });
-       } catch (err) {
+       } catch (err: any) {
          console.error(err);
+         alert(err?.message || "Ocorreu um erro ao salvar a empresa.");
        }
     } else {
       alert("Por favor, preencha Razão Social e CNPJ.");
@@ -423,9 +447,9 @@ const CompanySelection: React.FC<CompanySelectionProps> = ({ companies, onSelect
             <button onClick={() => setIsAdding(false)}><X className="text-gray-500 hover:text-red-500" /></button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-            <Input label="Razão Social" value={newCompany.name} onChange={e => setNewCompany({...newCompany, name: e.target.value})} />
-            <Input label="Nome Fantasia" value={newCompany.fantasyName} onChange={e => setNewCompany({...newCompany, fantasyName: e.target.value})} />
-            <Input label="CNPJ" value={newCompany.cnpj} onChange={e => setNewCompany({...newCompany, cnpj: e.target.value})} />
+            <Input label="Razão Social" value={newCompany.name || ''} onChange={e => setNewCompany({...newCompany, name: e.target.value})} />
+            <Input label="Nome Fantasia" value={newCompany.fantasyName || ''} onChange={e => setNewCompany({...newCompany, fantasyName: e.target.value})} />
+            <Input label="CNPJ" value={newCompany.cnpj || ''} onChange={e => setNewCompany({...newCompany, cnpj: e.target.value})} />
             <div className="flex flex-col gap-1">
               <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Regime Tributário</label>
               <select 
@@ -478,9 +502,9 @@ const CompanySelection: React.FC<CompanySelectionProps> = ({ companies, onSelect
                  </select>
                </div>
             )}
-            <Input label="RBT12 (R$)" type="number" value={newCompany.rbt12} onChange={e => setNewCompany({...newCompany, rbt12: parseFloat(e.target.value)})} />
-            <Input label="RBA (Ano Atual)" type="number" value={newCompany.rba} onChange={e => setNewCompany({...newCompany, rba: parseFloat(e.target.value)})} />
-            <Input label="CNAE" value={newCompany.cnae} onChange={e => setNewCompany({...newCompany, cnae: e.target.value})} placeholder="0000-0/00" />
+            <Input label="RBT12 (R$)" type="number" value={newCompany.rbt12 === undefined || Number.isNaN(newCompany.rbt12) ? '' : newCompany.rbt12} onChange={e => setNewCompany({...newCompany, rbt12: parseFloat(e.target.value) || 0})} />
+            <Input label="RBA (Ano Atual)" type="number" value={newCompany.rba === undefined || Number.isNaN(newCompany.rba) ? '' : newCompany.rba} onChange={e => setNewCompany({...newCompany, rba: parseFloat(e.target.value) || 0})} />
+            <Input label="CNAE" value={newCompany.cnae || ''} onChange={e => setNewCompany({...newCompany, cnae: e.target.value})} placeholder="0000-0/00" />
           </div>
           <button onClick={handleCreate} className="w-full bg-gold hover:bg-yellow-500 text-slate-900 font-bold py-2 rounded">Cadastrar Empresa</button>
         </div>
@@ -731,10 +755,41 @@ const App: React.FC = () => {
            return;
         }
 
-        // Carregar Empresas
-        const { data: cos, error: cosErr } = await supabase.from('companies').select('*');
-        if (cos && cos.length > 0) {
-          setCompanies(cos.map(mapCompanyFromDB));
+        // Carregar Empresas do Supabase
+        let loadedFromSupabase: Company[] = [];
+        try {
+          const { data: cos, error: cosErr } = await supabase.from('companies').select('*');
+          if (cos && cos.length > 0) {
+            loadedFromSupabase = cos.map(mapCompanyFromDB);
+          }
+          if (cosErr) {
+            console.warn("Aviso ao carregar empresas do Supabase:", cosErr.message);
+          }
+        } catch (supabaseSelectErr) {
+          console.warn("Falha de conexão ou tabela ao acessar o Supabase:", supabaseSelectErr);
+        }
+
+        // Carregar do buffer localStorage para segurança/desenvolvimento
+        let loadedFromLocal: Company[] = [];
+        try {
+          const localData = localStorage.getItem('mj_companies_storage');
+          if (localData) {
+            loadedFromLocal = JSON.parse(localData);
+          }
+        } catch (localErr) {
+          console.error("Falha ao analisar local storage de empresas:", localErr);
+        }
+
+        // Combinar ambas as coleções
+        const combinedCompanies = [...loadedFromSupabase];
+        loadedFromLocal.forEach(lc => {
+          if (!combinedCompanies.some(c => c.cnpj === lc.cnpj || c.id === lc.id)) {
+            combinedCompanies.push(lc);
+          }
+        });
+
+        if (combinedCompanies.length > 0) {
+          setCompanies(combinedCompanies);
         } else {
           setCompanies(MOCK_COMPANIES);
         }
@@ -754,8 +809,21 @@ const App: React.FC = () => {
           else setMessages(MOCK_CHAT_MESSAGES.filter(m => m.companyId === company.id));
         }
       } catch (error) {
-        console.error("Supabase Error, using Mocks:", error);
-        setCompanies(MOCK_COMPANIES);
+        console.error("Erro geral no loadInitialData, usando fallback Mock:", error);
+        
+        // Em caso de erro geral, tentar usar do localStorage antes do mock puro
+        let localFallback: Company[] = [];
+        try {
+          const raw = localStorage.getItem('mj_companies_storage');
+          if (raw) localFallback = JSON.parse(raw);
+        } catch(e) {}
+
+        if (localFallback.length > 0) {
+          setCompanies(localFallback);
+        } else {
+          setCompanies(MOCK_COMPANIES);
+        }
+
         if (company) {
           setEmployees(MOCK_EMPLOYEES.filter(e => e.companyId === company.id));
           setJournalEntries(MOCK_JOURNAL_ENTRIES);
@@ -777,13 +845,77 @@ const App: React.FC = () => {
     if (!user) return;
     const payload = mapCompanyToDB(c);
     
+    // Preparar objeto de fallback local resiliente
+    const backupId = crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2, 11);
+    const fallbackCompany: Company = {
+      id: backupId,
+      name: c.name || 'Nova Empresa',
+      fantasyName: c.fantasyName || c.name || '',
+      cnpj: c.cnpj || '',
+      regime: c.regime || TaxRegime.SIMPLES,
+      cnae: c.cnae || '',
+      isActive: c.isActive !== undefined ? c.isActive : true,
+      rbt12: c.rbt12 !== undefined && !Number.isNaN(c.rbt12) ? Number(c.rbt12) : 0,
+      rba: c.rba !== undefined && !Number.isNaN(c.rba) ? Number(c.rba) : 0,
+      rbaa: c.rbaa !== undefined && !Number.isNaN(c.rbaa) ? Number(c.rbaa) : 0,
+      rat: c.rat !== undefined && !Number.isNaN(c.rat) ? Number(c.rat) : 0,
+      fap: c.fap !== undefined && !Number.isNaN(c.fap) ? Number(c.fap) : 0,
+      tipoVinculo: c.tipoVinculo || 'isolada',
+      matrizId: c.matrizId || '',
+      recolhimentoDas: c.recolhimentoDas || 'unificado'
+    };
+
     try {
+      console.log("Tentando cadastrar empresa no Supabase...", payload);
       const { data, error } = await supabase.from('companies').insert([payload]).select();
-      if (data && data[0]) {
-        setCompanies([...companies, mapCompanyFromDB(data[0])]);
+      
+      if (error) {
+         console.warn("Supabase recusou a inserção ou está offline. Salvando no backup local. Erro:", error.message);
+         
+         // Salvar no local storage local
+         const curLocal = JSON.parse(localStorage.getItem('mj_companies_storage') || '[]');
+         curLocal.push(fallbackCompany);
+         localStorage.setItem('mj_companies_storage', JSON.stringify(curLocal));
+         
+         setCompanies(prev => [...prev, fallbackCompany]);
+         alert(`Empresa cadastrada localmente com sucesso! (Supabase indisponível: ${error.message})`);
+         return;
       }
-    } catch (error) {
-      console.error(error);
+
+      if (data && data[0]) {
+        const savedCompany = mapCompanyFromDB(data[0]);
+        // Mesclar propriedades de estrutura localmente
+        const enrichedCompany: Company = {
+          ...fallbackCompany,
+          ...savedCompany
+        };
+        
+        setCompanies(prev => [...prev, enrichedCompany]);
+
+        // Sincronizar com local storage local
+        const curLocal = JSON.parse(localStorage.getItem('mj_companies_storage') || '[]');
+        if (!curLocal.some((item: any) => item.id === enrichedCompany.id)) {
+          curLocal.push(enrichedCompany);
+          localStorage.setItem('mj_companies_storage', JSON.stringify(curLocal));
+        }
+        alert("Empresa cadastrada com sucesso!");
+      } else {
+        // Se inseriu perfeitamente no Supabase mas o RLS de select bloqueou o retorno do select()
+        setCompanies(prev => [...prev, fallbackCompany]);
+        const curLocal = JSON.parse(localStorage.getItem('mj_companies_storage') || '[]');
+        curLocal.push(fallbackCompany);
+        localStorage.setItem('mj_companies_storage', JSON.stringify(curLocal));
+        alert("Empresa cadastrada com sucesso!");
+      }
+    } catch (err: any) {
+      console.warn("Exceção ao inserir empresa, ativando fallback local:", err);
+      // Salvar no local storage local
+      const curLocal = JSON.parse(localStorage.getItem('mj_companies_storage') || '[]');
+      curLocal.push(fallbackCompany);
+      localStorage.setItem('mj_companies_storage', JSON.stringify(curLocal));
+      
+      setCompanies(prev => [...prev, fallbackCompany]);
+      alert("Empresa cadastrada com sucesso (Modo de contingência local ativo)!");
     }
   };
 
@@ -791,11 +923,44 @@ const App: React.FC = () => {
     try {
       const payload = mapCompanyToDB(updated);
       const { data, error } = await supabase.from('companies').update(payload).eq('id', updated.id).select();
-      if (data && data[0]) {
-        setCompanies(prev => prev.map(c => c.id === updated.id ? mapCompanyFromDB(data[0]) : c));
+      
+      if (error) {
+         console.warn("Supabase update recusado ou offline, atualizando localmente. Erro:", error.message);
+         
+         // Atualizar local storage
+         let curLocal = JSON.parse(localStorage.getItem('mj_companies_storage') || '[]');
+         curLocal = curLocal.map((c: any) => c.id === updated.id ? updated : c);
+         localStorage.setItem('mj_companies_storage', JSON.stringify(curLocal));
+         
+         setCompanies(prev => prev.map(c => c.id === updated.id ? updated : c));
+         alert(`Cadastro atualizado localmente! (Supabase indisponível: ${error.message})`);
+         return;
       }
-    } catch (error) {
-      console.error(error);
+
+      const returnedComp = data && data[0] ? mapCompanyFromDB(data[0]) : updated;
+      const combinedUpdated = {
+        ...updated,
+        ...returnedComp
+      };
+
+      setCompanies(prev => prev.map(c => c.id === updated.id ? combinedUpdated : c));
+
+      // Atualizar local
+      let curLocal = JSON.parse(localStorage.getItem('mj_companies_storage') || '[]');
+      if (curLocal.some((c: any) => c.id === updated.id)) {
+        curLocal = curLocal.map((c: any) => c.id === updated.id ? combinedUpdated : c);
+      } else {
+        curLocal.push(combinedUpdated);
+      }
+      localStorage.setItem('mj_companies_storage', JSON.stringify(curLocal));
+    } catch (err) {
+      console.warn("Exceção ao atualizar empresa, atualizando localmente:", err);
+      setCompanies(prev => prev.map(c => c.id === updated.id ? updated : c));
+      
+      let curLocal = JSON.parse(localStorage.getItem('mj_companies_storage') || '[]');
+      curLocal = curLocal.map((c: any) => c.id === updated.id ? updated : c);
+      localStorage.setItem('mj_companies_storage', JSON.stringify(curLocal));
+      alert("Cadastro atualizado com sucesso localmente!");
     }
   };
 
